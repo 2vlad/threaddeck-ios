@@ -86,23 +86,41 @@ public struct AgentBoardAttributes: ActivityAttributes, Sendable {
         }
 
         public var localizedSummary: String {
+            let isRussian = Locale.current.language.languageCode?.identifier == "ru"
             var parts: [String] = []
             if counts.alert > 0 {
-                parts.append(String(format: NSLocalizedString("summary.alert", comment: ""), counts.alert))
+                parts.append(isRussian
+                    ? Self.ruPlural(counts.alert, one: "сбой", few: "сбоя", many: "сбоев")
+                    : (counts.alert == 1 ? "1 alert" : "\(counts.alert) alerts"))
             }
             if counts.waiting > 0 {
-                parts.append(String(format: NSLocalizedString("summary.waiting", comment: ""), counts.waiting))
+                parts.append(isRussian
+                    ? (counts.waiting % 10 == 1 && counts.waiting % 100 != 11 ? "\(counts.waiting) ждёт" : "\(counts.waiting) ждут")
+                    : "\(counts.waiting) waiting")
             }
             if counts.working > 0 {
-                parts.append(String(format: NSLocalizedString("summary.working", comment: ""), counts.working))
+                parts.append(isRussian
+                    ? "\(counts.working) в работе"
+                    : "\(counts.working) running")
             }
             if counts.done > 0 && parts.count < 2 {
-                parts.append(String(format: NSLocalizedString("summary.done", comment: ""), counts.done))
+                parts.append(isRussian
+                    ? (counts.done % 10 == 1 && counts.done % 100 != 11 ? "\(counts.done) готов" : "\(counts.done) готовы")
+                    : "\(counts.done) done")
             }
             if parts.isEmpty {
                 return NSLocalizedString("board.empty", comment: "")
             }
             return parts.prefix(2).joined(separator: " · ")
+        }
+
+        private static func ruPlural(_ n: Int, one: String, few: String, many: String) -> String {
+            let m100 = abs(n) % 100
+            let m10 = abs(n) % 10
+            if m100 >= 11 && m100 <= 14 { return "\(n) \(many)" }
+            if m10 == 1 { return "\(n) \(one)" }
+            if m10 >= 2 && m10 <= 4 { return "\(n) \(few)" }
+            return "\(n) \(many)"
         }
     }
 

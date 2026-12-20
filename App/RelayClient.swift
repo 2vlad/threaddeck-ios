@@ -72,7 +72,7 @@ struct DeviceBoardResponse: Decodable {
     let ok: Bool
     let deviceId: String
     let channels: [PairedChannelSummary]
-    let contentState: AgentBoardAttributes.ContentState
+    let contentState: AgentBoardAttributes.ContentState?
     let threads: [RelayThreadDetail]
 }
 

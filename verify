@@ -155,6 +155,10 @@ widget = Path("Widget/ThreadDeckWidget.swift").read_text()
 assert "ActivityConfiguration(for: AgentBoardAttributes.self)" in widget
 assert "context.isStale" in widget
 
+relay_client = Path("App/RelayClient.swift").read_text()
+assert "let contentState: AgentBoardAttributes.ContentState?" in relay_client, \
+    "DeviceBoardResponse.contentState must be optional (relay returns null when unpaired)"
+
 # Cross-check against sibling threaddeck-relay if present
 relay_types = Path("/home/desktop/dev/threaddeck-relay/src/types.ts")
 if relay_types.exists():

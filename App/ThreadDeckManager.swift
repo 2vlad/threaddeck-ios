@@ -163,11 +163,14 @@ final class ThreadDeckManager: ObservableObject {
         do {
             let board = try await client.fetchBoard(baseURL: relayBaseURL, deviceSecret: secret)
             self.channels = board.channels
-            self.threads = board.threads
-            self.contentState = board.contentState
             self.errorMessage = nil
             if !board.channels.isEmpty {
                 self.isLocalDemoRunning = false
+                self.threads = board.threads
+                self.contentState = board.contentState
+            } else if !self.isLocalDemoRunning {
+                self.threads = board.threads
+                self.contentState = board.contentState
             }
         } catch RelayClientError.httpError(let status, _) where status == 401 {
             // Stored deviceSecret was wiped on relay — re-register cleanly.
