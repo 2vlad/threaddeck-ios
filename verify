@@ -159,6 +159,14 @@ relay_client = Path("App/RelayClient.swift").read_text()
 assert "let contentState: AgentBoardAttributes.ContentState?" in relay_client, \
     "DeviceBoardResponse.contentState must be optional (relay returns null when unpaired)"
 
+dashboard = Path("App/DashboardView.swift").read_text()
+assert ".buttonStyle(.borderedProminent)" not in dashboard, \
+    "Avoid .borderedProminent with Label inside List (iOS 26 icon/text layout bug)"
+assert "FloatingToastView" in dashboard, "FloatingToastView required for visible button feedback"
+
+pair_sheet = Path("App/PairSheetView.swift").read_text()
+assert "UIPasteboard.general.string" in pair_sheet, "PairSheetView must support clipboard Paste & Connect without QR camera"
+
 # Cross-check against sibling threaddeck-relay if present
 relay_types = Path("/home/desktop/dev/threaddeck-relay/src/types.ts")
 if relay_types.exists():

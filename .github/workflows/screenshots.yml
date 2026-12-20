@@ -73,22 +73,23 @@ jobs:
           APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/ThreadDeck.app"
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
 
-          # 1. Main Dashboard in Demo Mode (EN)
+          # 1. Unpaired Dashboard (verifies clean Pair + Demo buttons typography)
+          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck -AppleLanguages "(en)" -AppleLocale "en_US"
+          sleep 3
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dashboard-unpaired-en.png
+
+          # 2. Main Dashboard in Demo Mode with Floating Toast (EN)
           xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
           xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --demo-dashboard -AppleLanguages "(en)" -AppleLocale "en_US"
-          sleep 4
+          sleep 2
           xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dashboard-demo-en.png
 
-          # 2. Lock Screen Cards (EN)
+          # 3. Pair Sheet without QR camera (code + Paste & Connect)
           xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
-          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --screenshot-mode -AppleLanguages "(en)" -AppleLocale "en_US"
-          sleep 4
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/lockscreen-cards-en.png
-
-          # 3. Real Dynamic Island on Settings screen
-          xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1 || true
+          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
           sleep 2
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dynamic-island.png
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/pair-sheet-en.png
 
           # 4. Lock Screen Cards (RU — verifies Localizable.xcstrings!)
           xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true

@@ -1,6 +1,28 @@
 import ActivityKit
 import Foundation
 import SwiftUI
+import UIKit
+
+struct ToastNotice: Identifiable, Equatable {
+    enum Kind {
+        case success
+        case error
+        case info
+    }
+
+    let id = UUID()
+    let kind: Kind
+    let title: String
+    let subtitle: String?
+}
+
+enum PendingAction: Equatable {
+    case localDemo
+    case remotePush
+    case dismiss
+    case pair
+    case refresh
+}
 
 @MainActor
 final class ThreadDeckManager: ObservableObject {
@@ -27,7 +49,8 @@ final class ThreadDeckManager: ObservableObject {
     @Published private(set) var contentState: AgentBoardAttributes.ContentState? = nil
     @Published private(set) var isLocalDemoRunning: Bool = false
     @Published private(set) var isBusy: Bool = false
-    @Published private(set) var statusBanner: String? = nil
+    @Published private(set) var pendingAction: PendingAction? = nil
+    @Published private(set) var toast: ToastNotice? = nil
     @Published private(set) var errorMessage: String? = nil
     @Published var selectedThreadId: String? = nil
     @Published var showPairSheet: Bool = false
@@ -38,6 +61,7 @@ final class ThreadDeckManager: ObservableObject {
     private var observedActivityIds = Set<String>()
     private var tokenSeq: Int = 0
     private var started = false
+    private var toastDismissTask: Task<Void, Never>? = nil
 
     var apnsEnvironment: String {
         #if DEBUG
@@ -57,25 +81,53 @@ final class ThreadDeckManager: ObservableObject {
         refreshAuthorizationState()
     }
 
+    func showToast(_ kind: ToastNotice.Kind, title: String, subtitle: String? = nil) {
+        let notice = ToastNotice(kind: kind, title: title, subtitle: subtitle)
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+            self.toast = notice
+        }
+        let gen = UINotificationFeedbackGenerator()
+        switch kind {
+        case .success: gen.notificationOccurred(.success)
+        case .error: gen.notificationOccurred(.error)
+        case .info: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+
+        toastDismissTask?.cancel()
+        toastDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            guard !Task.isCancelled, let self else { return }
+            if self.toast?.id == notice.id {
+                withAnimation(.easeOut(duration: 0.25)) {
+                    self.toast = nil
+                }
+            }
+        }
+    }
+
+    func dismissToast() {
+        toastDismissTask?.cancel()
+        withAnimation(.easeOut(duration: 0.2)) {
+            self.toast = nil
+        }
+    }
+
     func startIfNeeded() {
         guard !started else { return }
         started = true
         refreshAuthorizationState()
 
-        // 1. Synchronous read of pushToStartToken on launch (in case the async sequence already emitted).
         if let syncData = Activity<AgentBoardAttributes>.pushToStartToken {
             self.pushToStartToken = Self.hexString(syncData)
         }
 
-        // 2. Clean up duplicate activities and observe existing ones.
         Task {
             await deduplicateAndObserveActivities()
             await ensureRegistered()
             await pushTokenSnapshotToRelay()
-            await refreshBoard()
+            await refreshBoard(silent: true)
         }
 
-        // 3. Observe future pushToStartToken rotations.
         Task { [weak self] in
             for await tokenData in Activity<AgentBoardAttributes>.pushToStartTokenUpdates {
                 guard let self else { break }
@@ -87,7 +139,6 @@ final class ThreadDeckManager: ObservableObject {
             }
         }
 
-        // 4. Observe newly started Live Activities (both remote Push-to-Start and local).
         Task { [weak self] in
             for await activity in Activity<AgentBoardAttributes>.activityUpdates {
                 guard let self else { break }
@@ -101,37 +152,45 @@ final class ThreadDeckManager: ObservableObject {
         let info = ActivityAuthorizationInfo()
         areActivitiesEnabled = info.areActivitiesEnabled
         frequentPushesEnabled = info.frequentPushesEnabled
+        if pushToStartToken == nil, let syncData = Activity<AgentBoardAttributes>.pushToStartToken {
+            pushToStartToken = Self.hexString(syncData)
+        }
     }
 
     func handleIncomingURL(_ url: URL) {
-        guard url.scheme?.lowercased() == "threaddeck" else { return }
-        let host = url.host?.lowercased() ?? ""
+        let scheme = url.scheme?.lowercased() ?? ""
 
-        if host == "pair" {
+        // Support both `threaddeck://pair?secret=...` and `https://relay.vladisdoing.uk/pair?secret=...`
+        if scheme == "threaddeck" || scheme == "https" || scheme == "http" {
+            let host = url.host?.lowercased() ?? ""
+            let path = url.path.lowercased()
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            if let secret = comps?.queryItems?.first(where: { $0.name == "secret" })?.value, !secret.isEmpty {
-                Task { await claimPairing(pairSecret: secret, pairCode: nil) }
+
+            if (scheme == "threaddeck" && host == "pair") || path == "/pair" {
+                if let secret = comps?.queryItems?.first(where: { $0.name == "secret" })?.value, !secret.isEmpty {
+                    Task { await claimPairing(pairSecret: secret, pairCode: nil) }
+                    return
+                }
+                if let code = comps?.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty {
+                    Task { await claimPairing(pairSecret: nil, pairCode: code) }
+                    return
+                }
+                showPairSheet = true
                 return
             }
-            if let code = comps?.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty {
-                Task { await claimPairing(pairSecret: nil, pairCode: code) }
+
+            if scheme == "threaddeck" && host == "thread" {
+                let tid = url.pathComponents.dropFirst().first ?? ""
+                if !tid.isEmpty {
+                    selectedThreadId = tid
+                    Task { await refreshBoard(silent: true) }
+                }
                 return
             }
-            showPairSheet = true
-            return
-        }
 
-        if host == "thread" {
-            let tid = url.pathComponents.dropFirst().first ?? ""
-            if !tid.isEmpty {
-                selectedThreadId = tid
-                Task { await refreshBoard() }
+            if scheme == "threaddeck" && host == "board" {
+                Task { await refreshBoard(silent: true) }
             }
-            return
-        }
-
-        if host == "board" {
-            Task { await refreshBoard() }
         }
     }
 
@@ -153,13 +212,20 @@ final class ThreadDeckManager: ObservableObject {
         }
     }
 
-    func refreshBoard() async {
+    func refreshBoard(silent: Bool = false) async {
         refreshAuthorizationState()
         await ensureRegistered()
         guard let secret = deviceSecret else { return }
 
+        if !silent {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            pendingAction = .refresh
+        }
         isBusy = true
-        defer { isBusy = false }
+        defer {
+            isBusy = false
+            if pendingAction == .refresh { pendingAction = nil }
+        }
         do {
             let board = try await client.fetchBoard(baseURL: relayBaseURL, deviceSecret: secret)
             self.channels = board.channels
@@ -172,22 +238,36 @@ final class ThreadDeckManager: ObservableObject {
                 self.threads = board.threads
                 self.contentState = board.contentState
             }
+            if !silent {
+                showToast(.info, title: "Board synced", subtitle: board.channels.isEmpty ? "No machines paired yet" : "\(board.threads.count) active threads")
+            }
         } catch RelayClientError.httpError(let status, _) where status == 401 {
-            // Stored deviceSecret was wiped on relay — re-register cleanly.
             clearLocalCredentials()
             await ensureRegistered()
             await pushTokenSnapshotToRelay()
         } catch {
             errorMessage = error.localizedDescription
+            if !silent {
+                showToast(.error, title: "Sync failed", subtitle: error.localizedDescription)
+            }
         }
     }
 
-    func claimPairing(pairSecret: String?, pairCode: String?) async {
+    @discardableResult
+    func claimPairing(pairSecret: String?, pairCode: String?) async -> Bool {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         await ensureRegistered()
-        guard let secret = deviceSecret else { return }
+        guard let secret = deviceSecret else {
+            showToast(.error, title: "Device not registered", subtitle: errorMessage)
+            return false
+        }
 
         isBusy = true
-        defer { isBusy = false }
+        pendingAction = .pair
+        defer {
+            isBusy = false
+            if pendingAction == .pair { pendingAction = nil }
+        }
         do {
             let res = try await client.claimPair(
                 baseURL: relayBaseURL,
@@ -195,30 +275,50 @@ final class ThreadDeckManager: ObservableObject {
                 pairSecret: pairSecret,
                 pairCode: pairCode
             )
-            statusBanner = "Connected: \(res.hostLabel)"
             errorMessage = nil
             isLocalDemoRunning = false
+            showPairSheet = false
+            showToast(.success, title: "Connected: \(res.hostLabel)", subtitle: "Live threads will appear automatically")
             await pushTokenSnapshotToRelay()
-            await refreshBoard()
+            await refreshBoard(silent: true)
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            showToast(.error, title: "Pairing failed", subtitle: error.localizedDescription)
+            return false
         }
     }
 
-    func parseAndClaimInput(_ raw: String) async {
+    @discardableResult
+    func parseAndClaimInput(_ raw: String) async -> Bool {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else {
+            showToast(.error, title: "Nothing to pair", subtitle: "Enter a 6-digit code or pairing link")
+            return false
+        }
 
-        if let url = URL(string: trimmed), url.scheme?.lowercased() == "threaddeck" {
-            handleIncomingURL(url)
-            return
+        // Check for URLs (`threaddeck://pair?...` or `https://relay.../pair?secret=...&code=...`)
+        if let url = URL(string: trimmed),
+           let scheme = url.scheme?.lowercased(),
+           scheme == "threaddeck" || scheme == "https" || scheme == "http" {
+            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            if let secret = comps?.queryItems?.first(where: { $0.name == "secret" })?.value, !secret.isEmpty {
+                return await claimPairing(pairSecret: secret, pairCode: nil)
+            }
+            if let code = comps?.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty {
+                return await claimPairing(pairSecret: nil, pairCode: code)
+            }
         }
-        let digits = trimmed.filter(\.isNumber)
-        if digits.count == 6 && digits.count == trimmed.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "-", with: "").count {
-            await claimPairing(pairSecret: nil, pairCode: digits)
-            return
+
+        // Check for 6-digit code (with optional spaces or hyphens like `123 456`)
+        let compact = trimmed.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "-", with: "")
+        let digits = compact.filter(\.isNumber)
+        if digits.count == 6 && digits.count == compact.count {
+            return await claimPairing(pairSecret: nil, pairCode: digits)
         }
-        await claimPairing(pairSecret: trimmed, pairCode: nil)
+
+        // Otherwise treat as raw pairSecret token (`tdp_...`)
+        return await claimPairing(pairSecret: trimmed, pairCode: nil)
     }
 
     func unlinkChannel(_ channelId: String) async {
@@ -227,11 +327,12 @@ final class ThreadDeckManager: ObservableObject {
         defer { isBusy = false }
         do {
             try await client.unlinkChannel(baseURL: relayBaseURL, deviceSecret: secret, channelId: channelId)
-            statusBanner = "Host disconnected"
             errorMessage = nil
-            await refreshBoard()
+            showToast(.info, title: "Machine disconnected")
+            await refreshBoard(silent: true)
         } catch {
             errorMessage = error.localizedDescription
+            showToast(.error, title: "Disconnect failed", subtitle: error.localizedDescription)
         }
     }
 
@@ -241,21 +342,28 @@ final class ThreadDeckManager: ObservableObject {
         if let secret = deviceSecret {
             try? await client.deleteDevice(baseURL: relayBaseURL, deviceSecret: secret)
         }
-        await endAllLiveActivities()
+        await endAllLiveActivities(silent: true)
         clearLocalCredentials()
         channels = []
         threads = []
         contentState = nil
         isLocalDemoRunning = false
-        statusBanner = "Device reset"
+        showToast(.info, title: "Device reset", subtitle: "All paired machines cleared")
         await ensureRegistered()
         await pushTokenSnapshotToRelay()
     }
 
     /// 1-tap offline Local Demo Mode (works without Relay or APNs, including Apple Review & iPad).
     func startLocalDemo() async {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        pendingAction = .localDemo
+        defer { if pendingAction == .localDemo { pendingAction = nil } }
+
         refreshAuthorizationState()
         let demoState = AgentBoardAttributes.ContentState.demoSample()
+
+        await endAllLiveActivities(silent: true)
+
         self.contentState = demoState
         self.threads = demoState.items.map {
             RelayThreadDetail(
@@ -274,11 +382,10 @@ final class ThreadDeckManager: ObservableObject {
         self.errorMessage = nil
 
         guard areActivitiesEnabled else {
-            statusBanner = "Demo loaded (Live Activities off in Settings)"
+            showToast(.info, title: "Demo preview loaded", subtitle: "Enable Live Activities in iOS Settings to see it on Lock Screen")
             return
         }
 
-        await endAllLiveActivities()
         do {
             let content = ActivityContent(
                 state: demoState,
@@ -290,37 +397,76 @@ final class ThreadDeckManager: ObservableObject {
                 pushType: nil
             )
             activeActivityId = act.id
-            statusBanner = "Local Demo Live Activity started — lock screen to view"
+            showToast(.success, title: "Demo Live Activity started", subtitle: "Lock your iPhone or check Dynamic Island")
         } catch {
             errorMessage = error.localizedDescription
+            showToast(.error, title: "Could not start Live Activity", subtitle: error.localizedDescription)
         }
     }
 
     /// Optional second demo step: verifies real APNs Push-to-Start on an unpaired device.
     func triggerRemoteDemoPush() async {
-        await ensureRegistered()
-        await pushTokenSnapshotToRelay()
-        guard let secret = deviceSecret else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        refreshAuthorizationState()
+
+        guard pushToStartToken != nil else {
+            showToast(.error, title: "Push token not ready yet", subtitle: "Allow Live Activities in iOS Settings and wait a moment")
+            return
+        }
 
         isBusy = true
-        defer { isBusy = false }
+        pendingAction = .remotePush
+        defer {
+            isBusy = false
+            if pendingAction == .remotePush { pendingAction = nil }
+        }
+
+        await ensureRegistered()
+        await pushTokenSnapshotToRelay()
+        guard let secret = deviceSecret else {
+            showToast(.error, title: "Relay registration failed", subtitle: errorMessage)
+            return
+        }
+
         do {
             let res = try await client.triggerDemoPush(baseURL: relayBaseURL, deviceSecret: secret)
-            statusBanner = res.ok ? "Remote demo push sent (\(res.mode ?? "apns"))" : (res.reason ?? "Demo push failed")
-            errorMessage = nil
+            if res.ok {
+                errorMessage = nil
+                showToast(.success, title: "APNs push delivered", subtitle: "Lock your iPhone or check Dynamic Island (\(res.mode ?? "start"))")
+            } else {
+                let reason = res.reason ?? res.error ?? "Push rejected"
+                errorMessage = reason
+                showToast(.error, title: "APNs push failed", subtitle: reason)
+            }
         } catch {
             errorMessage = error.localizedDescription
+            showToast(.error, title: "APNs push failed", subtitle: error.localizedDescription)
         }
     }
 
-    func endAllLiveActivities() async {
+    func endAllLiveActivities(silent: Bool = false) async {
+        if !silent {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            pendingAction = .dismiss
+        }
+        defer { if pendingAction == .dismiss { pendingAction = nil } }
+
         for act in Activity<AgentBoardAttributes>.activities {
             await act.end(nil, dismissalPolicy: .immediate)
         }
         activityTokens.removeAll()
         activeActivityId = nil
         activePushToken = nil
-        isLocalDemoRunning = false
+        if isLocalDemoRunning && !silent {
+            isLocalDemoRunning = false
+            if channels.isEmpty {
+                contentState = nil
+                threads = []
+            }
+        }
+        if !silent {
+            showToast(.info, title: "Live Activity dismissed")
+        }
     }
 
     private func clearLocalCredentials() {
@@ -334,7 +480,6 @@ final class ThreadDeckManager: ObservableObject {
     private func deduplicateAndObserveActivities() async {
         let all = Activity<AgentBoardAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
         if all.count > 1 {
-            // Keep the last activity (most recently created), end older duplicates immediately.
             let staleOnes = all.dropLast()
             for dup in staleOnes {
                 await dup.end(nil, dismissalPolicy: .immediate)
@@ -392,7 +537,6 @@ final class ThreadDeckManager: ObservableObject {
         await ensureRegistered()
         guard let secret = deviceSecret else { return }
 
-        // Avoid sending sandbox tokens when running against a production-only relay unless configured.
         tokenSeq += 1
         UserDefaults.standard.set(tokenSeq, forKey: Self.tokenSeqKey)
 
@@ -415,7 +559,7 @@ final class ThreadDeckManager: ObservableObject {
         do {
             try await client.uploadTokens(baseURL: relayBaseURL, deviceSecret: secret, payload: payload)
         } catch {
-            // Do not overwrite user-facing banners on background token sync; surface only if relevant.
+            // Keep background token sync quiet; surface errors on explicit user actions.
         }
     }
 

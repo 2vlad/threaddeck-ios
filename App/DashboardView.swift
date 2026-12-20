@@ -14,29 +14,6 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack {
             List {
-                if let banner = manager.statusBanner {
-                    Section {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(AgentBoardAttributes.Tone.done.color)
-                            Text(banner)
-                                .font(.subheadline)
-                        }
-                    }
-                }
-
-                if let err = manager.errorMessage {
-                    Section {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(AgentBoardAttributes.Tone.alert.color)
-                            Text(err)
-                                .font(.subheadline)
-                                .foregroundStyle(AgentBoardAttributes.Tone.alert.color)
-                        }
-                    }
-                }
-
                 if let state = manager.contentState, !state.items.isEmpty {
                     Section {
                         ThreadDeckLockScreenCard(state: state, isStale: false)
@@ -57,15 +34,15 @@ struct DashboardView: View {
 
                 if manager.threads.isEmpty {
                     Section {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 10) {
-                                ThreadDeckMark(size: 24)
-                                VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(spacing: 11) {
+                                ThreadDeckMark(size: 26)
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text(manager.channels.isEmpty ? "No machines paired yet" : "All threads idle")
                                         .font(.headline)
                                     Text(
                                         manager.channels.isEmpty
-                                            ? "Pair a workstation or start Local Demo Mode to preview Lock Screen and Dynamic Island Live Activities."
+                                            ? "Connect via 1-tap link, 6-digit code, or QR — or start Demo Mode to preview Lock Screen and Dynamic Island."
                                             : "Active coding threads will appear automatically here and on your Lock Screen."
                                     )
                                     .font(.footnote)
@@ -74,23 +51,24 @@ struct DashboardView: View {
                             }
 
                             HStack(spacing: 10) {
-                                Button {
+                                PillActionButton(
+                                    title: "Pair",
+                                    systemImage: "link.badge.plus",
+                                    style: .primary,
+                                    isLoading: manager.pendingAction == .pair
+                                ) {
                                     manager.showPairSheet = true
-                                } label: {
-                                    Label("Pair Machine", systemImage: "qrcode.viewfinder")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.borderedProminent)
 
-                                Button {
+                                PillActionButton(
+                                    title: "Demo",
+                                    systemImage: "sparkles",
+                                    style: .secondary,
+                                    isLoading: manager.pendingAction == .localDemo
+                                ) {
                                     Task { await manager.startLocalDemo() }
-                                } label: {
-                                    Label("Demo Mode", systemImage: "sparkles")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
                             }
-                            .padding(.top, 4)
                         }
                         .padding(.vertical, 6)
                     }
@@ -155,23 +133,65 @@ struct DashboardView: View {
                     Button {
                         Task { await manager.startLocalDemo() }
                     } label: {
-                        Label("Start Local Demo Live Activity", systemImage: "play.circle.fill")
+                        HStack(spacing: 10) {
+                            Image(systemName: "play.circle.fill")
+                                .font(.system(size: 18))
+                                .foregroundStyle(Color(tdHex: 0x0A84FF))
+                            Text("Start Local Demo Live Activity")
+                                .foregroundStyle(Color(tdHex: 0x0A84FF))
+                            Spacer()
+                            if manager.pendingAction == .localDemo {
+                                ProgressView()
+                            } else if manager.isLocalDemoRunning && manager.activeActivityId != nil {
+                                Text("Active")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AgentBoardAttributes.Tone.done.color)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(AgentBoardAttributes.Tone.done.color.opacity(0.16)))
+                            }
+                        }
                     }
 
                     if manager.channels.isEmpty {
                         Button {
                             Task { await manager.triggerRemoteDemoPush() }
                         } label: {
-                            Label("Test Remote Push (APNs)", systemImage: "paperplane.circle")
+                            HStack(spacing: 10) {
+                                Image(systemName: "paperplane.circle")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Test Remote Push (APNs)")
+                                        .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                    Text(manager.pushToStartToken != nil ? "Push-to-Start token ready" : "Waiting for iOS push token")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if manager.pendingAction == .remotePush {
+                                    ProgressView()
+                                }
+                            }
                         }
-                        .disabled(manager.isBusy || manager.pushToStartToken == nil)
+                        .disabled(manager.isBusy)
                     }
 
                     if manager.activeActivityId != nil || manager.isLocalDemoRunning {
                         Button(role: .destructive) {
                             Task { await manager.endAllLiveActivities() }
                         } label: {
-                            Label("Dismiss Live Activity", systemImage: "xmark.circle")
+                            HStack(spacing: 10) {
+                                Image(systemName: "xmark.circle")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(AgentBoardAttributes.Tone.alert.color)
+                                Text("Dismiss Live Activity")
+                                    .foregroundStyle(AgentBoardAttributes.Tone.alert.color)
+                                Spacer()
+                                if manager.pendingAction == .dismiss {
+                                    ProgressView()
+                                }
+                            }
                         }
                     }
                 } header: {
@@ -193,7 +213,10 @@ struct DashboardView: View {
                             .font(.footnote.monospaced())
 
                         Button("Sync Tokens Now") {
-                            Task { await manager.pushTokenSnapshotToRelay() }
+                            Task {
+                                await manager.pushTokenSnapshotToRelay()
+                                manager.showToast(.info, title: "Tokens synced to relay")
+                            }
                         }
 
                         Button("Reset Device & Disconnect All", role: .destructive) {
@@ -204,12 +227,12 @@ struct DashboardView: View {
             }
             .navigationTitle("ThreadDeck")
             .refreshable {
-                await manager.refreshBoard()
+                await manager.refreshBoard(silent: false)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        Task { await manager.refreshBoard() }
+                        Task { await manager.refreshBoard(silent: false) }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
@@ -219,7 +242,7 @@ struct DashboardView: View {
                     Button {
                         manager.showPairSheet = true
                     } label: {
-                        Image(systemName: "qrcode.viewfinder")
+                        Image(systemName: "plus")
                     }
                 }
             }
@@ -247,11 +270,124 @@ struct DashboardView: View {
                 Button("Cancel", role: .cancel) {}
             }
         }
+        .overlay(alignment: .bottom) {
+            if let toast = manager.toast {
+                FloatingToastView(toast: toast) {
+                    manager.dismissToast()
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
     }
 
     private func tokenTail(_ token: String?) -> String {
         guard let token, !token.isEmpty else { return "pending" }
         return "…\(token.suffix(8))"
+    }
+}
+
+private struct PillActionButton: View {
+    enum Style {
+        case primary
+        case secondary
+    }
+
+    let title: String
+    let systemImage: String
+    let style: Style
+    let isLoading: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                if isLoading {
+                    ProgressView()
+                        .tint(style == .primary ? .white : Color.white.opacity(0.9))
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .foregroundStyle(style == .primary ? Color.white : Color.white.opacity(0.94))
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(style == .primary ? Color(tdHex: 0x0A84FF) : Color.white.opacity(0.12))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(
+                        style == .primary ? Color.clear : Color.white.opacity(0.12),
+                        lineWidth: 0.5
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct FloatingToastView: View {
+    let toast: ToastNotice
+    let onDismiss: () -> Void
+
+    private var iconName: String {
+        switch toast.kind {
+        case .success: return "checkmark.circle.fill"
+        case .error: return "exclamationmark.triangle.fill"
+        case .info: return "info.circle.fill"
+        }
+    }
+
+    private var tintColor: Color {
+        switch toast.kind {
+        case .success: return AgentBoardAttributes.Tone.done.color
+        case .error: return AgentBoardAttributes.Tone.alert.color
+        case .info: return Color(tdHex: 0x0A84FF)
+        }
+    }
+
+    var body: some View {
+        Button(action: onDismiss) {
+            HStack(spacing: 11) {
+                Image(systemName: iconName)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(tintColor)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(toast.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    if let sub = toast.subtitle, !sub.isEmpty {
+                        Text(sub)
+                            .font(.caption)
+                            .foregroundStyle(Color.white.opacity(0.76))
+                            .lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color(tdHex: 0x1E212B, opacity: 0.96))
+                    .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(tintColor.opacity(0.45), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 }
 

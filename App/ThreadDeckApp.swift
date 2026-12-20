@@ -16,6 +16,8 @@ struct ThreadDeckApp: App {
                         manager.startIfNeeded()
                         if ProcessInfo.processInfo.arguments.contains("--demo-dashboard") {
                             Task { await manager.startLocalDemo() }
+                        } else if ProcessInfo.processInfo.arguments.contains("--pair-sheet") {
+                            manager.showPairSheet = true
                         }
                     }
                     .onOpenURL { url in
