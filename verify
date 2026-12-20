@@ -150,6 +150,7 @@ mgr = Path("App/ThreadDeckManager.swift").read_text()
 assert "Activity<AgentBoardAttributes>.pushToStartToken" in mgr
 assert "pushToStartTokenUpdates" in mgr
 assert "deduplicateAndObserveActivities" in mgr
+assert "pushType: .token" in mgr, "ThreadDeckManager must start paired Live Activity with pushType: .token"
 
 widget = Path("Widget/ThreadDeckWidget.swift").read_text()
 assert "ActivityConfiguration(for: AgentBoardAttributes.self)" in widget

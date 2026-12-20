@@ -130,30 +130,59 @@ struct DashboardView: View {
                 }
 
                 Section {
-                    Button {
-                        Task { await manager.startLocalDemo() }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "play.circle.fill")
-                                .font(.system(size: 18))
-                                .foregroundStyle(Color(tdHex: 0x0A84FF))
-                            Text("Start Local Demo Live Activity")
-                                .foregroundStyle(Color(tdHex: 0x0A84FF))
-                            Spacer()
-                            if manager.pendingAction == .localDemo {
-                                ProgressView()
-                            } else if manager.isLocalDemoRunning && manager.activeActivityId != nil {
-                                Text("Active")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(AgentBoardAttributes.Tone.done.color)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(AgentBoardAttributes.Tone.done.color.opacity(0.16)))
+                    if !manager.channels.isEmpty {
+                        Button {
+                            Task { await manager.startOrRefreshPairedLiveActivity(forceRestart: true) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "play.circle.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Start / Refresh Live Activity")
+                                        .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                    Text(manager.activePushToken != nil ? "APNs live updates connected" : "Starts Lock Screen & Dynamic Island")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if manager.pendingAction == .startLive {
+                                    ProgressView()
+                                } else if manager.activeActivityId != nil && !manager.isLocalDemoRunning {
+                                    Text(manager.activePushToken != nil ? "Live" : "Active")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AgentBoardAttributes.Tone.done.color)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(AgentBoardAttributes.Tone.done.color.opacity(0.16)))
+                                }
                             }
                         }
-                    }
+                        .disabled(manager.isBusy)
+                    } else {
+                        Button {
+                            Task { await manager.startLocalDemo() }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "play.circle.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                Text("Start Local Demo Live Activity")
+                                    .foregroundStyle(Color(tdHex: 0x0A84FF))
+                                Spacer()
+                                if manager.pendingAction == .localDemo {
+                                    ProgressView()
+                                } else if manager.isLocalDemoRunning && manager.activeActivityId != nil {
+                                    Text("Active")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AgentBoardAttributes.Tone.done.color)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(AgentBoardAttributes.Tone.done.color.opacity(0.16)))
+                                }
+                            }
+                        }
 
-                    if manager.channels.isEmpty {
                         Button {
                             Task { await manager.triggerRemoteDemoPush() }
                         } label: {
@@ -195,7 +224,7 @@ struct DashboardView: View {
                         }
                     }
                 } header: {
-                    Text("Live Activity & Demo")
+                    Text(manager.channels.isEmpty ? "Live Activity & Demo" : "Live Activity")
                 }
 
                 Section {

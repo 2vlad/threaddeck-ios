@@ -17,6 +17,7 @@ struct ToastNotice: Identifiable, Equatable {
 }
 
 enum PendingAction: Equatable {
+    case startLive
     case localDemo
     case remotePush
     case dismiss
@@ -234,6 +235,9 @@ final class ThreadDeckManager: ObservableObject {
                 self.isLocalDemoRunning = false
                 self.threads = board.threads
                 self.contentState = board.contentState
+                if let state = board.contentState, !state.items.isEmpty {
+                    await ensurePairedLiveActivity(state: state, showFeedback: false)
+                }
             } else if !self.isLocalDemoRunning {
                 self.threads = board.threads
                 self.contentState = board.contentState
@@ -351,6 +355,79 @@ final class ThreadDeckManager: ObservableObject {
         showToast(.info, title: "Device reset", subtitle: "All paired machines cleared")
         await ensureRegistered()
         await pushTokenSnapshotToRelay()
+    }
+
+    /// Starts or updates the real APNs-backed Live Activity (`pushType: .token`) for paired machines.
+    func startOrRefreshPairedLiveActivity(forceRestart: Bool = true) async {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        pendingAction = .startLive
+        defer { if pendingAction == .startLive { pendingAction = nil } }
+
+        await refreshBoard(silent: true)
+        guard let state = contentState, !state.items.isEmpty else {
+            showToast(.info, title: "No active threads right now", subtitle: "Live Activity will appear automatically as soon as a thread starts")
+            return
+        }
+        await ensurePairedLiveActivity(state: state, forceRestart: forceRestart, showFeedback: true)
+    }
+
+    private func ensurePairedLiveActivity(
+        state: AgentBoardAttributes.ContentState,
+        forceRestart: Bool = false,
+        showFeedback: Bool = false
+    ) async {
+        refreshAuthorizationState()
+        guard areActivitiesEnabled else {
+            if showFeedback {
+                showToast(.error, title: "Live Activities disabled", subtitle: "Enable Live Activities for ThreadDeck in iOS Settings")
+            }
+            return
+        }
+
+        let content = ActivityContent(
+            state: state,
+            staleDate: Date().addingTimeInterval(600)
+        )
+
+        let liveOnes = Activity<AgentBoardAttributes>.activities.filter {
+            $0.activityState == .active || $0.activityState == .stale
+        }
+
+        // Reuse an already push-enabled activity unless a fresh start was requested.
+        if !forceRestart, let existing = liveOnes.last, existing.pushToken != nil {
+            await existing.update(content)
+            observeSingleActivity(existing)
+            if showFeedback {
+                showToast(.success, title: "Live Activity updated", subtitle: "Lock your iPhone or check Dynamic Island")
+            }
+            return
+        }
+
+        // End stale or non-push (local demo) activities before requesting a fresh push-enabled one.
+        for act in liveOnes {
+            await act.end(nil, dismissalPolicy: .immediate)
+        }
+        activityTokens.removeAll()
+        activeActivityId = nil
+        activePushToken = nil
+
+        do {
+            let act = try Activity<AgentBoardAttributes>.request(
+                attributes: AgentBoardAttributes(),
+                content: content,
+                pushType: .token
+            )
+            activeActivityId = act.id
+            observeSingleActivity(act)
+            if showFeedback {
+                showToast(.success, title: "Live Activity started", subtitle: "Lock your iPhone or check Dynamic Island")
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+            if showFeedback {
+                showToast(.error, title: "Could not start Live Activity", subtitle: error.localizedDescription)
+            }
+        }
     }
 
     /// 1-tap offline Local Demo Mode (works without Relay or APNs, including Apple Review & iPad).
