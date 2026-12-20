@@ -191,6 +191,12 @@ final class ThreadDeckManager: ObservableObject {
 
             if scheme == "threaddeck" && host == "board" {
                 Task { await refreshBoard(silent: true) }
+                return
+            }
+
+            // Forward external thread links tapped from Lock Screen / Dynamic Island tiles to iOS (Universal Link / Safari).
+            if scheme == "https" || scheme == "http" {
+                UIApplication.shared.open(url)
             }
         }
     }
