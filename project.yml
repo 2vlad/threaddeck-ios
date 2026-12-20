@@ -1,0 +1,109 @@
+name: ThreadDeck
+options:
+  bundleIdPrefix: uk.vladisdoing
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "$(DEVELOPMENT_TEAM)"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  ThreadDeck:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      - path: Resources
+    entitlements:
+      path: App/ThreadDeck.entitlements
+      properties:
+        aps-environment: production
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: ThreadDeck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - ru
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        NSCameraUsageDescription: ThreadDeck uses the camera to scan pairing QR codes from your terminal.
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleURLName: uk.vladisdoing.threaddeck
+            CFBundleURLSchemes:
+              - threaddeck
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.vladisdoing.threaddeck
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "ThreadDeck AppStore"
+    dependencies:
+      - target: ThreadDeckWidgetExtension
+        embed: true
+
+  ThreadDeckWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+      - path: Resources/PrivacyInfo.xcprivacy
+      - path: Resources/Localizable.xcstrings
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: ThreadDeck Widget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - ru
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.vladisdoing.threaddeck.widget
+        SKIP_INSTALL: true
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "ThreadDeck Widget AppStore"
+
+schemes:
+  ThreadDeck:
+    build:
+      targets:
+        ThreadDeck: all
+        ThreadDeckWidgetExtension: all
+    archive:
+      config: Release

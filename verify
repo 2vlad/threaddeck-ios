@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+START_TS="$(date +%s)"
+FAILED=()
+
+head_ref() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git rev-parse --verify HEAD >/dev/null 2>&1; then
+    local sha dirty=""
+    sha="$(git rev-parse --short HEAD)"
+    if [ -n "$(git status --porcelain)" ]; then
+      dirty="+dirty"
+    fi
+    printf '%s%s' "$sha" "$dirty"
+  else
+    printf 'no-git'
+  fi
+}
+
+run_check() {
+  local name="$1"
+  shift
+  if "$@"; then
+    echo "CHECK $name PASS"
+  else
+    echo "CHECK $name FAIL"
+    FAILED+=("$name")
+  fi
+}
+
+check_project_and_assets() {
+  python3 - <<'PY'
+import json, plistlib
+from pathlib import Path
+import yaml
+from PIL import Image
+
+proj = yaml.safe_load(Path("project.yml").read_text())
+assert proj["options"]["deploymentTarget"]["iOS"] == "18.0"
+assert "ThreadDeck" in proj["targets"] and "ThreadDeckWidgetExtension" in proj["targets"]
+app_info = proj["targets"]["ThreadDeck"]["info"]["properties"]
+assert app_info["ITSAppUsesNonExemptEncryption"] is False
+assert app_info["NSSupportsLiveActivities"] is True
+assert app_info["UIRequiresFullScreen"] is True
+assert len(app_info["UISupportedInterfaceOrientations"]) == 4
+assert "NSCameraUsageDescription" in app_info
+assert proj["targets"]["ThreadDeck"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck"
+assert proj["targets"]["ThreadDeckWidgetExtension"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck.widget"
+
+for wf_name in ("testflight.yml", "screenshots.yml"):
+    wf = yaml.safe_load(Path(f".github/workflows/{wf_name}").read_text())
+    assert "jobs" in wf and len(wf["jobs"]) >= 1
+
+ent = plistlib.loads(Path("App/ThreadDeck.entitlements").read_bytes())
+assert ent.get("aps-environment") == "production"
+
+priv = plistlib.loads(Path("Resources/PrivacyInfo.xcprivacy").read_bytes())
+assert priv.get("NSPrivacyTracking") is False
+reasons = [r for item in priv.get("NSPrivacyAccessedAPITypes", []) for r in item.get("NSPrivacyAccessedAPITypeReasons", [])]
+assert "CA92.1" in reasons, "PrivacyInfo.xcprivacy must declare CA92.1 for UserDefaults"
+
+loc = json.loads(Path("Resources/Localizable.xcstrings").read_text())
+for key in ("LIVE_START_TITLE", "LIVE_START_BODY", "LIVE_ALERT_TITLE", "LIVE_ALERT_BODY", "LIVE_WAITING_BODY", "status.offline", "board.empty"):
+    assert key in loc["strings"], f"Missing localization key: {key}"
+    locs = loc["strings"][key]["localizations"]
+    assert "en" in locs and "ru" in locs, f"Key {key} must have both en and ru localizations"
+
+icon_path = Path("Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+im = Image.open(icon_path)
+assert im.size == (1024, 1024), f"Expected 1024x1024 icon, got {im.size}"
+assert im.mode == "RGB", f"App Store icon must be opaque RGB, got {im.mode}"
+PY
+}
+
+check_swift_and_hygiene() {
+  python3 - <<'PY'
+import re
+from pathlib import Path
+
+swift_files = sorted(Path(".").glob("*/*.swift"))
+assert len(swift_files) >= 10, f"Expected >=10 swift files, got {len(swift_files)}"
+
+forbidden = ["vladmade", "mashaos", "mashikaibot", "BBLogoShape", "BBThreadsAttributes", "InfraAlertsAttributes", "bb-apns.env"]
+for p in list(swift_files) + [Path("project.yml"), Path("README.md"), Path("Resources/Localizable.xcstrings")]:
+    text = p.read_text()
+    for word in forbidden:
+        assert word not in text, f"Forbidden personal/legacy string '{word}' found in {p}"
+
+def strip_swift(src: str) -> str:
+    out = []
+    i, n = 0, len(src)
+    while i < n:
+        c = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+        elif c == "/" and nxt == "*":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if src[i] == "/" and i + 1 < n and src[i + 1] == "*":
+                    depth += 1
+                    i += 2
+                elif src[i] == "*" and i + 1 < n and src[i + 1] == "/":
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+        elif c == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                elif src[i] == '"':
+                    i += 1
+                    break
+                else:
+                    i += 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+for p in swift_files:
+    clean = strip_swift(p.read_text())
+    assert clean.count("{") == clean.count("}"), f"Unbalanced braces in {p}"
+    assert clean.count("(") == clean.count(")"), f"Unbalanced parens in {p}"
+
+attrs = Path("Shared/AgentBoardAttributes.swift").read_text()
+assert "public struct AgentBoardAttributes: ActivityAttributes" in attrs
+for field in ["v", "counts", "topTone", "topCode", "topCount", "total", "frozenAt", "boardUrl", "items"]:
+    assert re.search(rf"\bvar\s+{field}\b", attrs), f"Missing ContentState field {field}"
+assert "decodeIfPresent" in attrs, "Forward-compatible decodeIfPresent required"
+assert "case unknown" in attrs, "Forward-compatible unknown fallback required"
+
+# Guard against Apple ActivityKit 2001 epoch bug: NO stored `: Date` properties in AgentBoardAttributes
+for line in strip_swift(attrs).splitlines():
+    s = line.strip()
+    if re.search(r"\b(?:var|let)\s+\w+\s*:\s*Date\??\s*(?:=|$)", s) and "{" not in s:
+        raise AssertionError(f"Stored Date property forbidden in AgentBoardAttributes: {s}")
+
+keychain = Path("App/KeychainStore.swift").read_text()
+assert "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly" in keychain
+
+mgr = Path("App/ThreadDeckManager.swift").read_text()
+assert "Activity<AgentBoardAttributes>.pushToStartToken" in mgr
+assert "pushToStartTokenUpdates" in mgr
+assert "deduplicateAndObserveActivities" in mgr
+
+widget = Path("Widget/ThreadDeckWidget.swift").read_text()
+assert "ActivityConfiguration(for: AgentBoardAttributes.self)" in widget
+assert "context.isStale" in widget
+
+# Cross-check against sibling threaddeck-relay if present
+relay_types = Path("/home/desktop/dev/threaddeck-relay/src/types.ts")
+if relay_types.exists():
+    ts = relay_types.read_text()
+    for code in ["ci_failed", "deploy_pending", "blocked", "run_failed", "approval", "choice", "question", "review", "done", "working"]:
+        assert f'"{code}"' in ts, f"Relay missing StatusCode {code}"
+        assert f'"{code}"' in attrs, f"Swift missing StatusCode {code}"
+PY
+}
+
+run_check project-assets check_project_and_assets
+run_check swift-hygiene check_swift_and_hygiene
+
+END_TS="$(date +%s)"
+ELAPSED=$((END_TS - START_TS))
+HEAD_STR="$(head_ref)"
+if [ "${#FAILED[@]}" -eq 0 ]; then
+  echo "VERIFY PASS head=${HEAD_STR} failed=- skipped=- time=${ELAPSED}s"
+  exit 0
+else
+  echo "VERIFY FAIL head=${HEAD_STR} failed=$(IFS=,; echo "${FAILED[*]}") skipped=- time=${ELAPSED}s"
+  exit 1
+fi

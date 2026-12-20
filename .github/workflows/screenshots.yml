@@ -1,0 +1,106 @@
+name: ThreadDeck Simulator Screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode 26+
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_2*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP"
+          fi
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick and boot iPhone Pro Max Simulator (6.9")
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          cands = []
+          for rt, devs in data.items():
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      score = (
+                          1 if "Pro Max" in d["name"] else 0,
+                          1 if "17" in d["name"] or "16" in d["name"] else 0,
+                          rt,
+                          d["name"],
+                      )
+                      cands.append((score, d["udid"], d["name"], rt))
+          cands.sort(reverse=True)
+          assert cands, "No available iPhone simulator found"
+          _, udid, name, rt = cands[0]
+          print(f"Selected: {name} ({rt}) -> {udid}", file=sys.stderr)
+          print(udid)
+          ')
+          echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl ui "$SIM_UDID" appearance dark
+          xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+
+      - name: Build ThreadDeck for iOS Simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project ThreadDeck.xcodeproj \
+            -scheme ThreadDeck \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Capture Dashboard + Lock Screen (EN/RU) + Dynamic Island
+        run: |
+          mkdir -p out-screenshots
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/ThreadDeck.app"
+          xcrun simctl install "$SIM_UDID" "$APP_PATH"
+
+          # 1. Main Dashboard in Demo Mode (EN)
+          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --demo-dashboard -AppleLanguages "(en)" -AppleLocale "en_US"
+          sleep 4
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dashboard-demo-en.png
+
+          # 2. Lock Screen Cards (EN)
+          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --screenshot-mode -AppleLanguages "(en)" -AppleLocale "en_US"
+          sleep 4
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/lockscreen-cards-en.png
+
+          # 3. Real Dynamic Island on Settings screen
+          xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1 || true
+          sleep 2
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dynamic-island.png
+
+          # 4. Lock Screen Cards (RU — verifies Localizable.xcstrings!)
+          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --screenshot-mode -AppleLanguages "(ru)" -AppleLocale "ru_RU"
+          sleep 4
+          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/lockscreen-cards-ru.png
+
+          ls -lh out-screenshots/
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: threaddeck-screenshots
+          path: out-screenshots/*.png
+          retention-days: 14

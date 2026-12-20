@@ -1,0 +1,208 @@
+name: Build & Upload ThreadDeck to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build mode: testflight (sign+upload), sign_only (verify archive+IPA signing), compile (unsigned simulator check)"
+        type: choice
+        options:
+          - testflight
+          - sign_only
+          - compile
+        required: true
+        default: testflight
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      SCHEME: ThreadDeck
+      PROJECT: ThreadDeck.xcodeproj
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'testflight' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode 26+
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_2*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP"
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Install XcodeGen and generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          ls -la "$PROJECT"
+
+      - name: Compile check (iOS Simulator, unsigned)
+        if: ${{ env.MODE == 'compile' }}
+        run: |
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Validate signing secrets
+        if: ${{ env.MODE != 'compile' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          IOS_DIST_CERT_P12_B64: ${{ secrets.IOS_DIST_CERT_P12_B64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_B64 IOS_DIST_CERT_P12_B64 IOS_DIST_CERT_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing required GitHub Secret: $v"
+              exit 1
+            fi
+          done
+
+      - name: Prepare ephemeral keychain, certificate, and App Store profiles
+        if: ${{ env.MODE != 'compile' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          IOS_DIST_CERT_P12_B64: ${{ secrets.IOS_DIST_CERT_P12_B64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/threaddeck-signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          security default-keychain -d user -s "$KEYCHAIN_PATH"
+
+          printf '%s' "$IOS_DIST_CERT_P12_B64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" \
+            -k "$KEYCHAIN_PATH" \
+            -P "$IOS_DIST_CERT_PASSWORD" \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+          node --input-type=module - <<'JS'
+          import { createPrivateKey, sign as cryptoSign } from "node:crypto";
+          import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+          import { homedir } from "node:os";
+          import { join } from "node:path";
+
+          const keyId = process.env.ASC_KEY_ID;
+          const issuerId = process.env.ASC_ISSUER_ID;
+          const pem = readFileSync(join(homedir(), ".appstoreconnect/private_keys", `AuthKey_${keyId}.p8`), "utf8");
+          const b64u = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
+          const now = Math.floor(Date.now() / 1000);
+          const header = b64u({ alg: "ES256", kid: keyId, typ: "JWT" });
+          const payload = b64u({ iss: issuerId, iat: now - 30, exp: now + 900, aud: "appstoreconnect-v1" });
+          const sig = cryptoSign("sha256", Buffer.from(`${header}.${payload}`), {
+            key: createPrivateKey(pem),
+            dsaEncoding: "ieee-p1363",
+          }).toString("base64url");
+          const jwt = `${header}.${payload}.${sig}`;
+
+          const profDir = join(homedir(), "Library/MobileDevice/Provisioning Profiles");
+          mkdirSync(profDir, { recursive: true });
+
+          for (const name of ["ThreadDeck AppStore", "ThreadDeck Widget AppStore"]) {
+            const url = `https://api.appstoreconnect.apple.com/v1/profiles?filter[name]=${encodeURIComponent(name)}&filter[profileType]=IOS_APP_STORE`;
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${jwt}` } });
+            const json = await res.json();
+            const active = (json.data || []).find((p) => p.attributes.name === name && p.attributes.profileState === "ACTIVE");
+            if (!active) {
+              console.error(`Active provisioning profile not found: ${name}`);
+              process.exit(1);
+            }
+            const outPath = join(profDir, `${active.attributes.uuid}.mobileprovision`);
+            writeFileSync(outPath, Buffer.from(active.attributes.profileContent, "base64"));
+            console.log(`Installed profile "${name}" -> ${active.attributes.uuid}`);
+          }
+          JS
+
+      - name: Archive ThreadDeck (Release)
+        if: ${{ env.MODE != 'compile' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          BUILD_NUM=$((10 + GITHUB_RUN_NUMBER))
+          echo "Archiving Release build $BUILD_NUM"
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ThreadDeck.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUM"
+
+      - name: Export signed IPA
+        if: ${{ env.MODE != 'compile' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+          opts = {
+              "destination": "export",
+              "method": "app-store-connect",
+              "signingStyle": "manual",
+              "signingCertificate": "Apple Distribution",
+              "teamID": os.environ["APPLE_TEAM_ID"],
+              "manageAppVersionAndBuildNumber": False,
+              "uploadSymbols": True,
+              "provisioningProfiles": {
+                  "uk.vladisdoing.threaddeck": "ThreadDeck AppStore",
+                  "uk.vladisdoing.threaddeck.widget": "ThreadDeck Widget AppStore",
+              },
+          }
+          with open(Path(os.environ["RUNNER_TEMP"]) / "ExportOptions.plist", "wb") as f:
+              plistlib.dump(opts, f)
+          PY
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/ThreadDeck.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export"
+
+          ls -lh "$RUNNER_TEMP/export"
+
+      - name: Upload IPA to TestFlight
+        if: ${{ env.MODE == 'testflight' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA_PATH=$(ls "$RUNNER_TEMP/export"/*.ipa | head -n 1)
+          echo "Uploading $IPA_PATH to TestFlight..."
+          xcrun altool --upload-app \
+            --type ios \
+            -f "$IPA_PATH" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Cleanup sensitive temp files
+        if: always()
+        run: |
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/export" "$RUNNER_TEMP/ThreadDeck.xcarchive"
+          security delete-keychain "$RUNNER_TEMP/threaddeck-signing.keychain-db" 2>/dev/null || true

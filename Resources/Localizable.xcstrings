@@ -1,0 +1,132 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "LIVE_START_TITLE": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "ThreadDeck" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ThreadDeck" } }
+      }
+    },
+    "LIVE_START_BODY": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Agent session is live" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сессия агентов активна" } }
+      }
+    },
+    "LIVE_ALERT_TITLE": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "ThreadDeck" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ThreadDeck" } }
+      }
+    },
+    "LIVE_ALERT_BODY": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A thread needs urgent attention" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Тред требует срочного внимания" } }
+      }
+    },
+    "LIVE_WAITING_BODY": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "An agent is waiting for your reply" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Агент ждёт вашего ответа" } }
+      }
+    },
+    "status.ci_failed": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "checks" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "тест" } }
+      }
+    },
+    "status.deploy_pending": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "deploy" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "деплой" } }
+      }
+    },
+    "status.blocked": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "blocked" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "блок" } }
+      }
+    },
+    "status.run_failed": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "failed" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "сбой" } }
+      }
+    },
+    "status.approval": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "approve" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "аппрув" } }
+      }
+    },
+    "status.choice": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "choice" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "выбор" } }
+      }
+    },
+    "status.question": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "reply" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "вопрос" } }
+      }
+    },
+    "status.review": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "review" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ревью" } }
+      }
+    },
+    "status.done": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "done" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "готово" } }
+      }
+    },
+    "status.working": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "running" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "работает" } }
+      }
+    },
+    "status.offline": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "host offline" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "хост офлайн" } }
+      }
+    },
+    "board.empty": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "All threads idle" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет активных тредов" } }
+      }
+    },
+    "summary.alert": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld alert" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%lld сбой" } }
+      }
+    },
+    "summary.waiting": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld waiting" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%lld ждут" } }
+      }
+    },
+    "summary.working": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld running" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%lld в работе" } }
+      }
+    },
+    "summary.done": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld done" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%lld готово" } }
+      }
+    }
+  }
+}
