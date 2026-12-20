@@ -16,7 +16,7 @@ struct ThreadDeckActivityWidget: Widget {
             let offline = context.state.isFrozen || context.isStale
             let accent = offline ? Color(tdHex: 0x8E8E93) : context.state.topTone.color
 
-            DynamicIsland {
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
                         ThreadDeckMark(size: 16, monochromeColor: offline ? Color.white.opacity(0.45) : nil)
