@@ -151,6 +151,36 @@
         "en": { "stringUnit": { "state": "translated", "value": "%lld done" } },
         "ru": { "stringUnit": { "state": "translated", "value": "%lld готово" } }
       }
+    },
+    "filter.all": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "All" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все" } }
+      }
+    },
+    "filter.alert": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Alert" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сбои" } }
+      }
+    },
+    "filter.waiting": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ждут" } }
+      }
+    },
+    "filter.working": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Running" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В работе" } }
+      }
+    },
+    "filter.done": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Done" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Готово" } }
+      }
     }
   }
 }

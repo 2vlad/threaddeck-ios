@@ -4,19 +4,17 @@ on:
   workflow_dispatch:
 
 jobs:
-  screenshots:
-    runs-on: macos-26
-    timeout-minutes: 20
+  compact:
+    name: Compact (iPhone · iOS 27.0)
+    runs-on: xcode-27
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode 26+
+      - name: Select Xcode 27.1
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_2*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP"
-          fi
+          sudo xcode-select -s /Applications/Xcode_27.1.app
           xcodebuild -version
 
       - name: Generate Xcode project
@@ -24,7 +22,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Pick and boot iPhone Pro Max Simulator (6.9")
+      - name: Pick and boot iPhone Pro Max Simulator (iOS 27.0)
         run: |
           SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -34,16 +32,17 @@ jobs:
               if "iOS" not in rt:
                   continue
               for d in devs:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                  name = d.get("name", "")
+                  if d.get("isAvailable") and "iPhone" in name and "Duo" not in name:
                       score = (
-                          1 if "Pro Max" in d["name"] else 0,
-                          1 if "17" in d["name"] or "16" in d["name"] else 0,
+                          1 if "27-0" in rt or "27.0" in rt else 0,
+                          1 if "Pro Max" in name else 0,
                           rt,
-                          d["name"],
+                          name,
                       )
-                      cands.append((score, d["udid"], d["name"], rt))
+                      cands.append((score, d["udid"], name, rt))
           cands.sort(reverse=True)
-          assert cands, "No available iPhone simulator found"
+          assert cands, "No available non-Duo iPhone simulator found"
           _, udid, name, rt = cands[0]
           print(f"Selected: {name} ({rt}) -> {udid}", file=sys.stderr)
           print(udid)
@@ -67,41 +66,196 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: Capture Dashboard + Lock Screen (EN/RU) + Dynamic Island
+      - name: Capture Compact Screenshots
         run: |
-          mkdir -p out-screenshots
+          mkdir -p out-compact
           APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/ThreadDeck.app"
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
 
-          # 1. Unpaired Dashboard (verifies clean Pair + Demo buttons typography)
-          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
-          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck -AppleLanguages "(en)" -AppleLocale "en_US"
-          sleep 3
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dashboard-unpaired-en.png
+          capture() {
+            local out="$1"; shift
+            xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+            xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck "$@"
+            sleep 3
+            xcrun simctl io "$SIM_UDID" screenshot "out-compact/${out}.png"
+          }
 
-          # 2. Main Dashboard in Demo Mode with Floating Toast (EN)
-          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
-          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --demo-dashboard -AppleLanguages "(en)" -AppleLocale "en_US"
-          sleep 2
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/dashboard-demo-en.png
+          capture "compact-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture "compact-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture "compact-unpaired" -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture "compact-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture "compact-settings" --fixture=1host --settings-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture "compact-lockscreen-ru" --screenshot-mode -AppleLanguages "(ru)" -AppleLocale "ru_RU"
 
-          # 3. Pair Sheet without QR camera (code + Paste & Connect)
-          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
-          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
-          sleep 2
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/pair-sheet-en.png
+          ls -lh out-compact/
 
-          # 4. Lock Screen Cards (RU — verifies Localizable.xcstrings!)
-          xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
-          xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck --screenshot-mode -AppleLanguages "(ru)" -AppleLocale "ru_RU"
-          sleep 4
-          xcrun simctl io "$SIM_UDID" screenshot out-screenshots/lockscreen-cards-ru.png
+      - name: Verify no black letterbox on Compact
+        run: |
+          swift - out-compact/compact-1host.png <<'SWIFT'
+          import AppKit
+          import Foundation
 
-          ls -lh out-screenshots/
+          for path in CommandLine.arguments.dropFirst() {
+              guard let img = NSImage(contentsOfFile: path),
+                    let tiff = img.tiffRepresentation,
+                    let rep = NSBitmapImageRep(data: tiff) else {
+                  fputs("Failed to read \(path)\n", stderr)
+                  exit(1)
+              }
+              let w = rep.pixelsWide
+              let h = rep.pixelsHigh
+              guard let color = rep.colorAt(x: 6, y: h / 2)?.usingColorSpace(.sRGB) else {
+                  fputs("Failed to sample pixel in \(path)\n", stderr)
+                  exit(1)
+              }
+              let r = Int((color.redComponent * 255).rounded())
+              let g = Int((color.greenComponent * 255).rounded())
+              let b = Int((color.blueComponent * 255).rounded())
+              print("\(path): \(w)x\(h) left-mid rgb=(\(r),\(g),\(b))")
+              if r == 0 && g == 0 && b == 0 {
+                  fputs("Pure black pixel at left edge suggests letterbox in \(path)\n", stderr)
+                  exit(1)
+              }
+          }
+          SWIFT
 
-      - name: Upload screenshots artifact
+      - name: Upload Compact Screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: threaddeck-screenshots
-          path: out-screenshots/*.png
+          name: threaddeck-screenshots-compact
+          path: out-compact/*.png
+          retention-days: 14
+
+  duo:
+    name: iPhone Duo (iOS 27.1)
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.1
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Install tools (xcodegen + baguette)
+        run: |
+          brew install xcodegen baguette
+          xcodegen generate
+
+      - name: Pick and boot iPhone Duo Simulator (iOS 27.1)
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          cands = []
+          for rt, devs in data.items():
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  name = d.get("name", "")
+                  if d.get("isAvailable") and "Duo" in name:
+                      score = (
+                          1 if "27-1" in rt or "27.1" in rt else 0,
+                          rt,
+                          name,
+                      )
+                      cands.append((score, d["udid"], name, rt))
+          cands.sort(reverse=True)
+          assert cands, f"No available iPhone Duo simulator found in {list(data.keys())}"
+          _, udid, name, rt = cands[0]
+          print(f"Selected: {name} ({rt}) -> {udid}", file=sys.stderr)
+          print(udid)
+          ')
+          echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl ui "$SIM_UDID" appearance dark
+          xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+
+      - name: Build ThreadDeck for iPhone Duo Simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project ThreadDeck.xcodeproj \
+            -scheme ThreadDeck \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Capture iPhone Duo Screenshots (Folded + Unfolded Landscape + Unfolded Portrait)
+        run: |
+          chmod +x .github/duo/pose.sh
+          mkdir -p out-duo
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/ThreadDeck.app"
+          xcrun simctl install "$SIM_UDID" "$APP_PATH"
+
+          capture_lit() {
+            local out="$1"; shift
+            xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
+            xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck "$@"
+            sleep 3
+            baguette screenshot --udid "$SIM_UDID" --output "out-duo/${out}.png"
+          }
+
+          # 1. Folded / Cover display
+          capture_lit "duo-folded-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-folded-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+
+          # 2. Unfold flat (180° — inner display landscape)
+          .github/duo/pose.sh flat "$SIM_UDID"
+          capture_lit "duo-unfolded-landscape-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-settings" --fixture=1host --settings-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+
+          # 3. Rotate inner display to portrait
+          .github/duo/pose.sh portrait "$SIM_UDID"
+          capture_lit "duo-unfolded-portrait-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-portrait-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
+
+          ls -lh out-duo/
+
+      - name: Verify full-screen Duo rendering (no black letterbox)
+        run: |
+          swift - out-duo/*-1host.png <<'SWIFT'
+          import AppKit
+          import Foundation
+
+          for path in CommandLine.arguments.dropFirst() {
+              guard let img = NSImage(contentsOfFile: path),
+                    let tiff = img.tiffRepresentation,
+                    let rep = NSBitmapImageRep(data: tiff) else {
+                  fputs("Failed to read \(path)\n", stderr)
+                  exit(1)
+              }
+              let w = rep.pixelsWide
+              let h = rep.pixelsHigh
+              guard let color = rep.colorAt(x: 8, y: h / 2)?.usingColorSpace(.sRGB) else {
+                  fputs("Failed to sample pixel in \(path)\n", stderr)
+                  exit(1)
+              }
+              let r = Int((color.redComponent * 255).rounded())
+              let g = Int((color.greenComponent * 255).rounded())
+              let b = Int((color.blueComponent * 255).rounded())
+              print("\(path): \(w)x\(h) left-mid rgb=(\(r),\(g),\(b))")
+              if r == 0 && g == 0 && b == 0 {
+                  fputs("Letterbox detected in \(path): left-mid pixel is (0,0,0)\n", stderr)
+                  exit(1)
+              }
+          }
+          SWIFT
+
+      - name: Upload Duo Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: threaddeck-screenshots-duo
+          path: out-duo/*.png
           retention-days: 14
