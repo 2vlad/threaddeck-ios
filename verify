@@ -46,6 +46,9 @@ assert app_info["NSSupportsLiveActivities"] is True
 assert app_info["UIRequiresFullScreen"] is True
 assert len(app_info["UISupportedInterfaceOrientations"]) == 4
 assert "NSCameraUsageDescription" in app_info
+assert app_info.get("ThreadDeckTeamID") == "$(DEVELOPMENT_TEAM)"
+widget_info = proj["targets"]["ThreadDeckWidgetExtension"]["info"]["properties"]
+assert widget_info.get("ThreadDeckTeamID") == "$(DEVELOPMENT_TEAM)"
 assert proj["targets"]["ThreadDeck"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck"
 assert proj["targets"]["ThreadDeckWidgetExtension"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck.widget"
 
@@ -55,6 +58,18 @@ for wf_name in ("testflight.yml", "screenshots.yml"):
 
 ent = plistlib.loads(Path("App/ThreadDeck.entitlements").read_bytes())
 assert ent.get("aps-environment") == "production"
+app_groups = ent.get("keychain-access-groups", [])
+assert app_groups == [
+    "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck",
+    "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared",
+], f"App keychain-access-groups must keep default group first + shared second, got {app_groups}"
+
+widget_ent = plistlib.loads(Path("Widget/ThreadDeckWidget.entitlements").read_bytes())
+widget_groups = widget_ent.get("keychain-access-groups", [])
+assert widget_groups == [
+    "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.widget",
+    "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared",
+], f"Widget keychain-access-groups invalid: {widget_groups}"
 
 priv = plistlib.loads(Path("Resources/PrivacyInfo.xcprivacy").read_bytes())
 assert priv.get("NSPrivacyTracking") is False
@@ -62,7 +77,7 @@ reasons = [r for item in priv.get("NSPrivacyAccessedAPITypes", []) for r in item
 assert "CA92.1" in reasons, "PrivacyInfo.xcprivacy must declare CA92.1 for UserDefaults"
 
 loc = json.loads(Path("Resources/Localizable.xcstrings").read_text())
-for key in ("LIVE_START_TITLE", "LIVE_START_BODY", "LIVE_ALERT_TITLE", "LIVE_ALERT_BODY", "LIVE_WAITING_BODY", "status.offline", "board.empty"):
+for key in ("LIVE_START_TITLE", "LIVE_START_BODY", "LIVE_ALERT_TITLE", "LIVE_ALERT_BODY", "LIVE_WAITING_BODY", "status.offline", "status.offline_short", "board.empty", "layout.tiles", "layout.list", "layout.style"):
     assert key in loc["strings"], f"Missing localization key: {key}"
     locs = loc["strings"][key]["localizations"]
     assert "en" in locs and "ru" in locs, f"Key {key} must have both en and ru localizations"
@@ -156,6 +171,16 @@ assert "UIApplication.shared.open(url)" in mgr, "ThreadDeckManager must forward 
 widget = Path("Widget/ThreadDeckWidget.swift").read_text()
 assert "ActivityConfiguration(for: AgentBoardAttributes.self)" in widget
 assert "context.isStale" in widget
+assert "ThreadDeckListRows" in widget, "Widget must render ThreadDeckListRows when list layout is selected"
+assert "LayoutPreferenceStore.load()" in widget, "Widget must read shared layout preference across APNs pushes"
+
+pref_store = Path("Shared/LayoutPreferenceStore.swift").read_text()
+assert "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly" in pref_store
+assert "uk.vladisdoing.threaddeck.shared" in pref_store
+
+components = Path("Shared/QuietGridComponents.swift").read_text()
+assert "public struct ThreadDeckListRows: View" in components
+assert "public struct ThreadDeckListRowView: View" in components
 
 relay_client = Path("App/RelayClient.swift").read_text()
 assert "let contentState: AgentBoardAttributes.ContentState?" in relay_client, \

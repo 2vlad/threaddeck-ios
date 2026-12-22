@@ -16,7 +16,7 @@ struct DashboardView: View {
             List {
                 if let state = manager.contentState, !state.items.isEmpty {
                     Section {
-                        ThreadDeckLockScreenCard(state: state, isStale: false)
+                        ThreadDeckLockScreenCard(state: state, isStale: false, layout: manager.layoutStyle)
                             .background(
                                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                                     .fill(Color(tdHex: 0x161619))
@@ -27,6 +27,17 @@ struct DashboardView: View {
                             )
                             .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                             .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+
+                        Picker(NSLocalizedString("layout.style", comment: ""), selection: $manager.layoutStyle) {
+                            ForEach(BoardLayoutStyle.allCases, id: \.self) { style in
+                                Text(style.localizedTitle).tag(style)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 6, trailing: 12))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     } header: {
                         Text(manager.isLocalDemoRunning ? "Lock Screen Preview (Demo)" : "Lock Screen Preview")
                     }
@@ -130,6 +141,20 @@ struct DashboardView: View {
                 }
 
                 Section {
+                    if manager.contentState?.items.isEmpty ?? true {
+                        HStack {
+                            Text(NSLocalizedString("layout.style", comment: ""))
+                            Spacer()
+                            Picker(NSLocalizedString("layout.style", comment: ""), selection: $manager.layoutStyle) {
+                                ForEach(BoardLayoutStyle.allCases, id: \.self) { style in
+                                    Text(style.localizedTitle).tag(style)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(maxWidth: 180)
+                        }
+                    }
+
                     if !manager.channels.isEmpty {
                         Button {
                             Task { await manager.startOrRefreshPairedLiveActivity(forceRestart: true) }

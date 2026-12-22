@@ -36,14 +36,21 @@ public struct ThreadDeckMark: View {
     }
 }
 
-/// Shared Quiet Grid 2.0 Lock Screen card used identically by WidgetKit and in-app previews.
+/// Shared Lock Screen card used identically by WidgetKit and in-app previews.
+/// Supports both `tiles` (Quiet Grid 2x2) and `list` (Sidebar Mirror rows).
 public struct ThreadDeckLockScreenCard: View {
     public let state: AgentBoardAttributes.ContentState
     public let isStale: Bool
+    public let layout: BoardLayoutStyle
 
-    public init(state: AgentBoardAttributes.ContentState, isStale: Bool = false) {
+    public init(
+        state: AgentBoardAttributes.ContentState,
+        isStale: Bool = false,
+        layout: BoardLayoutStyle = .tiles
+    ) {
         self.state = state
         self.isStale = isStale
+        self.layout = layout
     }
 
     private var visibleItems: [AgentBoardAttributes.BoardItem] {
@@ -59,7 +66,7 @@ public struct ThreadDeckLockScreenCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: layout == .list ? 7 : 9) {
             HStack(spacing: 7) {
                 ThreadDeckMark(size: 15, monochromeColor: effectivelyOffline ? Color.white.opacity(0.45) : nil)
 
@@ -97,15 +104,194 @@ public struct ThreadDeckLockScreenCard: View {
             }
             .frame(height: 18)
 
-            ThreadDeckTilesGrid(
-                items: visibleItems,
-                tileHeight: 45,
-                offline: effectivelyOffline
+            if layout == .list {
+                ThreadDeckListRows(
+                    items: visibleItems,
+                    rowHeight: 24,
+                    offline: effectivelyOffline
+                )
+            } else {
+                ThreadDeckTilesGrid(
+                    items: visibleItems,
+                    tileHeight: 45,
+                    offline: effectivelyOffline
+                )
+            }
+        }
+        .padding(.top, layout == .list ? 11 : 12)
+        .padding(.bottom, layout == .list ? 11 : 13)
+        .padding(.horizontal, 14)
+    }
+}
+
+/// Compact vertical list layout (Sidebar Mirror) for Lock Screen (rowHeight: 24, total <= 155pt)
+/// and Expanded Dynamic Island (rowHeight: 22).
+public struct ThreadDeckListRows: View {
+    public let items: [AgentBoardAttributes.BoardItem]
+    public let rowHeight: CGFloat
+    public let offline: Bool
+
+    public init(items: [AgentBoardAttributes.BoardItem], rowHeight: CGFloat = 24, offline: Bool = false) {
+        self.items = items
+        self.rowHeight = rowHeight
+        self.offline = offline
+    }
+
+    public var body: some View {
+        if items.isEmpty {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AgentBoardAttributes.Tone.done.color)
+                Text(NSLocalizedString("board.empty", comment: ""))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.76))
+                Spacer()
+            }
+            .padding(.horizontal, 10)
+            .frame(height: max(32, rowHeight + 8))
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.white.opacity(0.06))
+            )
+        } else {
+            VStack(spacing: rowHeight <= 22 ? 3.5 : 4) {
+                ForEach(items) { item in
+                    ThreadDeckListRowView(item: item, height: rowHeight, offline: offline)
+                }
+            }
+        }
+    }
+}
+
+public struct ThreadDeckListRowView: View {
+    public let item: AgentBoardAttributes.BoardItem
+    public let height: CGFloat
+    public let offline: Bool
+
+    public init(item: AgentBoardAttributes.BoardItem, height: CGFloat, offline: Bool = false) {
+        self.item = item
+        self.height = height
+        self.offline = offline
+    }
+
+    private var accentColor: Color {
+        offline ? Color(tdHex: 0x8E8E93) : item.tone.color
+    }
+
+    private var titleFontSize: CGFloat {
+        height <= 22 ? 13.5 : 14.5
+    }
+
+    public var body: some View {
+        Link(destination: item.destinationURL) {
+            HStack(spacing: 8) {
+                Image(systemName: offline ? "pause.circle.fill" : item.code.sfSymbol)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(accentColor)
+                    .frame(width: 15, height: 15)
+
+                Text(item.title)
+                    .font(.system(size: titleFontSize, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(offline ? 0.72 : 0.96))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(1)
+
+                Spacer(minLength: 6)
+
+                trailingIndicator
+                    .fixedSize()
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: height)
+            .background(rowBackground)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(
+                        (!offline && (item.tone == .alert || item.tone == .waiting))
+                            ? accentColor.opacity(0.22)
+                            : Color.white.opacity(0.06),
+                        lineWidth: 0.5
+                    )
             )
         }
-        .padding(.top, 12)
-        .padding(.bottom, 13)
-        .padding(.horizontal, 14)
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        if offline || item.tone == .working || item.tone == .unknown {
+            Color.white.opacity(0.055)
+        } else {
+            LinearGradient(
+                stops: [
+                    .init(color: item.tone.tileTint, location: 0.0),
+                    .init(color: Color.white.opacity(0.045), location: 0.85),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var trailingIndicator: some View {
+        if offline {
+            Text(NSLocalizedString("status.offline_short", comment: ""))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(accentColor)
+        } else {
+            switch item.tone {
+            case .alert:
+                statusBadge(text: item.code.localizedWord, tint: accentColor, fillOpacity: 0.22)
+            case .done:
+                statusBadge(text: item.code.localizedWord, tint: accentColor, fillOpacity: 0.20)
+            case .waiting:
+                HStack(spacing: 4) {
+                    Text(item.code.localizedWord)
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Text("·")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .opacity(0.75)
+                    listOffsetTimer
+                        .font(.system(size: 12, weight: .medium))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(accentColor)
+            case .working, .unknown:
+                listOffsetTimer
+                    .font(.system(size: 12.5, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(accentColor)
+            }
+        }
+    }
+
+    private func statusBadge(text: String, tint: Color, fillOpacity: Double) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 7)
+            .frame(height: 17)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(tint.opacity(fillOpacity))
+            )
+    }
+
+    private var listOffsetTimer: some View {
+        Text(
+            .currentDate,
+            format: .offset(
+                to: item.sinceDate,
+                allowedFields: [.day, .hour, .minute],
+                maxFieldCount: 1,
+                sign: .never
+            )
+        )
+        .textVariant(.sizeDependent)
     }
 }
 

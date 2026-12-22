@@ -98,6 +98,30 @@
         "ru": { "stringUnit": { "state": "translated", "value": "хост офлайн" } }
       }
     },
+    "status.offline_short": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "offline" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "офлайн" } }
+      }
+    },
+    "layout.style": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Display Style" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Вид карточек" } }
+      }
+    },
+    "layout.tiles": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tiles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Плитка" } }
+      }
+    },
+    "layout.list": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "List" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Список" } }
+      }
+    },
     "board.empty": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "All threads idle" } },

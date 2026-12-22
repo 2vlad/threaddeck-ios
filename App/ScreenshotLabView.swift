@@ -33,16 +33,16 @@ struct ScreenshotLabView: View {
                 }
                 .padding(.top, 14)
 
-                cardBox(title: "Live · 361pt (4 tones)", width: 361) {
-                    ThreadDeckLockScreenCard(state: demoState, isStale: false)
+                cardBox(title: "Tiles · 2x2 Grid", width: 361) {
+                    ThreadDeckLockScreenCard(state: demoState, isStale: false, layout: .tiles)
                 }
 
-                cardBox(title: "Host Offline / Frozen · 361pt", width: 361) {
-                    ThreadDeckLockScreenCard(state: offlineState, isStale: false)
+                cardBox(title: "List · Compact Rows", width: 361) {
+                    ThreadDeckLockScreenCard(state: demoState, isStale: false, layout: .list)
                 }
 
-                cardBox(title: "Compact Stress · 325pt", width: 325) {
-                    ThreadDeckLockScreenCard(state: demoState, isStale: false)
+                cardBox(title: "Host Offline / Frozen", width: 361) {
+                    ThreadDeckLockScreenCard(state: offlineState, isStale: false, layout: .list)
                 }
 
                 Spacer(minLength: 0)

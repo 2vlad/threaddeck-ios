@@ -5,9 +5,11 @@ import WidgetKit
 struct ThreadDeckActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AgentBoardAttributes.self) { context in
+            let layout = context.state.layout ?? LayoutPreferenceStore.load()
             ThreadDeckLockScreenCard(
                 state: context.state,
-                isStale: context.isStale
+                isStale: context.isStale,
+                layout: layout
             )
             .activityBackgroundTint(Color(tdHex: 0x161619, opacity: 0.54))
             .activitySystemActionForegroundColor(Color.white.opacity(0.88))
@@ -15,6 +17,7 @@ struct ThreadDeckActivityWidget: Widget {
         } dynamicIsland: { context in
             let offline = context.state.isFrozen || context.isStale
             let accent = offline ? Color(tdHex: 0x8E8E93) : context.state.topTone.color
+            let layout = context.state.layout ?? LayoutPreferenceStore.load()
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -34,12 +37,21 @@ struct ThreadDeckActivityWidget: Widget {
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    ThreadDeckTilesGrid(
-                        items: Array(context.state.items.prefix(4)),
-                        tileHeight: 43,
-                        offline: offline
-                    )
-                    .padding(.top, 2)
+                    if layout == .list {
+                        ThreadDeckListRows(
+                            items: Array(context.state.items.prefix(4)),
+                            rowHeight: 22,
+                            offline: offline
+                        )
+                        .padding(.top, 2)
+                    } else {
+                        ThreadDeckTilesGrid(
+                            items: Array(context.state.items.prefix(4)),
+                            tileHeight: 43,
+                            offline: offline
+                        )
+                        .padding(.top, 2)
+                    }
                 }
             } compactLeading: {
                 Image(systemName: offline ? "wifi.slash" : context.state.topCode.sfSymbol)

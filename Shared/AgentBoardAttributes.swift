@@ -18,6 +18,9 @@ public struct AgentBoardAttributes: ActivityAttributes, Sendable {
         public var frozenAt: TimeInterval?
         public var boardUrl: String?
         public var items: [BoardItem]
+        /// Optional client-local layout override (`tiles` or `list`). Omitted by Relay APNs payloads
+        /// so `ThreadDeckActivityWidget` falls back to `LayoutPreferenceStore.load()`.
+        public var layout: BoardLayoutStyle?
 
         public init(
             v: Int = 1,
@@ -28,7 +31,8 @@ public struct AgentBoardAttributes: ActivityAttributes, Sendable {
             total: Int = 0,
             frozenAt: TimeInterval? = nil,
             boardUrl: String? = nil,
-            items: [BoardItem] = []
+            items: [BoardItem] = [],
+            layout: BoardLayoutStyle? = nil
         ) {
             self.v = v
             self.counts = counts
@@ -39,10 +43,11 @@ public struct AgentBoardAttributes: ActivityAttributes, Sendable {
             self.frozenAt = frozenAt
             self.boardUrl = boardUrl
             self.items = items
+            self.layout = layout
         }
 
         private enum CodingKeys: String, CodingKey {
-            case v, counts, topTone, topCode, topCount, total, frozenAt, boardUrl, items
+            case v, counts, topTone, topCode, topCount, total, frozenAt, boardUrl, items, layout
         }
 
         public init(from decoder: Decoder) throws {
@@ -55,6 +60,7 @@ public struct AgentBoardAttributes: ActivityAttributes, Sendable {
             self.total = (try? c.decodeIfPresent(Int.self, forKey: .total)) ?? 0
             self.frozenAt = try? c.decodeIfPresent(TimeInterval.self, forKey: .frozenAt)
             self.boardUrl = try? c.decodeIfPresent(String.self, forKey: .boardUrl)
+            self.layout = try? c.decodeIfPresent(BoardLayoutStyle.self, forKey: .layout)
 
             // Soft array decode: one malformed future element never breaks the board.
             var decodedItems: [BoardItem] = []
@@ -351,7 +357,10 @@ public extension Color {
 }
 
 public extension AgentBoardAttributes.ContentState {
-    static func demoSample(now: TimeInterval = Date().timeIntervalSince1970) -> Self {
+    static func demoSample(
+        now: TimeInterval = Date().timeIntervalSince1970,
+        layout: BoardLayoutStyle? = nil
+    ) -> Self {
         Self(
             v: 1,
             counts: .init(alert: 1, waiting: 1, done: 1, working: 3),
@@ -394,7 +403,8 @@ public extension AgentBoardAttributes.ContentState {
                     since: now - 38 * 60,
                     url: nil
                 ),
-            ]
+            ],
+            layout: layout
         )
     }
 }

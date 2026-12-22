@@ -70,7 +70,7 @@ struct PairSheetView: View {
                                     }
                                 }
                             } else {
-                                localNotice = "Clipboard is empty — copy the 6-digit code or link from `bb threaddeck pair`."
+                                localNotice = "Clipboard is empty — copy the 6-digit code or link from `bb threaddeck pair` or `threaddeck-claude pair`."
                                 UINotificationFeedbackGenerator().notificationOccurred(.warning)
                             }
                         } label: {
@@ -96,7 +96,7 @@ struct PairSheetView: View {
                 } header: {
                     Text("Connect from This iPhone (No Camera)")
                 } footer: {
-                    Text("Run `bb threaddeck pair` in BB. On this iPhone you can either tap the https://relay.vladisdoing.uk/pair link directly, or paste the 6-digit code above.")
+                    Text("Run `bb threaddeck pair` (for BB) or `threaddeck-claude pair` (for Claude Code). On this iPhone you can tap the https://relay.vladisdoing.uk/pair link directly, or paste the 6-digit code above.")
                 }
 
                 if let note = localNotice ?? manager.errorMessage {

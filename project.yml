@@ -27,12 +27,16 @@ targets:
       path: App/ThreadDeck.entitlements
       properties:
         aps-environment: production
+        keychain-access-groups:
+          - "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck"
+          - "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared"
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: ThreadDeck
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ThreadDeckTeamID: $(DEVELOPMENT_TEAM)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations:
           - en
@@ -74,12 +78,19 @@ targets:
       - path: Shared
       - path: Resources/PrivacyInfo.xcprivacy
       - path: Resources/Localizable.xcstrings
+    entitlements:
+      path: Widget/ThreadDeckWidget.entitlements
+      properties:
+        keychain-access-groups:
+          - "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.widget"
+          - "$(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared"
     info:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: ThreadDeck Widget
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ThreadDeckTeamID: $(DEVELOPMENT_TEAM)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations:
           - en

@@ -38,6 +38,19 @@ final class ThreadDeckManager: ObservableObject {
         }
     }
 
+    @Published var layoutStyle: BoardLayoutStyle {
+        didSet {
+            guard oldValue != layoutStyle else { return }
+            LayoutPreferenceStore.save(layoutStyle)
+            if var current = contentState {
+                current.layout = layoutStyle
+                contentState = current
+            }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Task { await applyLayoutStyleToLiveActivities() }
+        }
+    }
+
     @Published private(set) var deviceId: String = ""
     @Published private(set) var isRegistered: Bool = false
     @Published private(set) var areActivitiesEnabled: Bool = false
@@ -75,11 +88,25 @@ final class ThreadDeckManager: ObservableObject {
     init() {
         let savedUrl = UserDefaults.standard.string(forKey: Self.relayUrlKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.relayBaseURL = (savedUrl?.isEmpty == false ? savedUrl! : RelayClient.defaultBaseURL)
+        self.layoutStyle = LayoutPreferenceStore.load()
         self.tokenSeq = UserDefaults.standard.integer(forKey: Self.tokenSeqKey)
         self.deviceSecret = KeychainStore.load(account: Self.keychainSecretAccount)
         self.deviceId = KeychainStore.load(account: Self.keychainDeviceIdAccount) ?? ""
         self.isRegistered = (self.deviceSecret?.isEmpty == false)
         refreshAuthorizationState()
+    }
+
+    /// Re-renders all currently active Live Activities immediately when the user switches Tiles <-> List.
+    func applyLayoutStyleToLiveActivities() async {
+        let liveOnes = Activity<AgentBoardAttributes>.activities.filter {
+            $0.activityState == .active || $0.activityState == .stale
+        }
+        for act in liveOnes {
+            var next = act.content.state
+            next.layout = layoutStyle
+            let staleDate = act.content.staleDate ?? Date().addingTimeInterval(3600)
+            await act.update(ActivityContent(state: next, staleDate: staleDate))
+        }
     }
 
     func showToast(_ kind: ToastNotice.Kind, title: String, subtitle: String? = nil) {
@@ -390,9 +417,11 @@ final class ThreadDeckManager: ObservableObject {
             return
         }
 
+        var stamped = state
+        stamped.layout = layoutStyle
         let content = ActivityContent(
-            state: state,
-            staleDate: Date().addingTimeInterval(600)
+            state: stamped,
+            staleDate: Date().addingTimeInterval(3600)
         )
 
         let liveOnes = Activity<AgentBoardAttributes>.activities.filter {
@@ -443,7 +472,7 @@ final class ThreadDeckManager: ObservableObject {
         defer { if pendingAction == .localDemo { pendingAction = nil } }
 
         refreshAuthorizationState()
-        let demoState = AgentBoardAttributes.ContentState.demoSample()
+        let demoState = AgentBoardAttributes.ContentState.demoSample(layout: layoutStyle)
 
         await endAllLiveActivities(silent: true)
 
