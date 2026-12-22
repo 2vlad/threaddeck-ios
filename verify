@@ -181,6 +181,10 @@ assert "uk.vladisdoing.threaddeck.shared" in pref_store
 components = Path("Shared/QuietGridComponents.swift").read_text()
 assert "public struct ThreadDeckListRows: View" in components
 assert "public struct ThreadDeckListRowView: View" in components
+assert not re.search(r"trailingIndicator\s*\.fixedSize\(\)", components), \
+    "Never put .fixedSize() on trailingIndicator: in iOS 26 Live Activities .offset reports unbounded ideal width and clips the row"
+assert "boundedListOffsetTimer" in components and ".frame(width: 52, alignment: .trailing)" in components, \
+    "ThreadDeckListRowView must bound .offset timer to a fixed trailing slot"
 
 relay_client = Path("App/RelayClient.swift").read_text()
 assert "let contentState: AgentBoardAttributes.ContentState?" in relay_client, \
