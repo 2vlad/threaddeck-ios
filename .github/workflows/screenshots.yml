@@ -91,16 +91,36 @@ jobs:
 
       - name: Verify no black letterbox on Compact
         run: |
-          python3 - <<'PY'
-          from PIL import Image
-          im = Image.open("out-compact/compact-1host.png").convert("RGB")
-          w, h = im.size
-          px = im.getpixel((4, h // 2))
-          print(f"compact-1host {w}x{h} left-mid pixel={px}")
-          assert px != (0, 0, 0), f"Pure black pixel at edge suggests letterbox: {px}"
-          PY
+          swift - out-compact/compact-1host.png <<'SWIFT'
+          import AppKit
+          import Foundation
+
+          for path in CommandLine.arguments.dropFirst() {
+              guard let img = NSImage(contentsOfFile: path),
+                    let tiff = img.tiffRepresentation,
+                    let rep = NSBitmapImageRep(data: tiff) else {
+                  fputs("Failed to read \(path)\n", stderr)
+                  exit(1)
+              }
+              let w = rep.pixelsWide
+              let h = rep.pixelsHigh
+              guard let color = rep.colorAt(x: 6, y: h / 2)?.usingColorSpace(.sRGB) else {
+                  fputs("Failed to sample pixel in \(path)\n", stderr)
+                  exit(1)
+              }
+              let r = Int((color.redComponent * 255).rounded())
+              let g = Int((color.greenComponent * 255).rounded())
+              let b = Int((color.blueComponent * 255).rounded())
+              print("\(path): \(w)x\(h) left-mid rgb=(\(r),\(g),\(b))")
+              if r == 0 && g == 0 && b == 0 {
+                  fputs("Pure black pixel at left edge suggests letterbox in \(path)\n", stderr)
+                  exit(1)
+              }
+          }
+          SWIFT
 
       - name: Upload Compact Screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: threaddeck-screenshots-compact
@@ -121,9 +141,9 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
 
-      - name: Generate Xcode project
+      - name: Install tools (xcodegen + baguette)
         run: |
-          brew install xcodegen
+          brew install xcodegen baguette
           xcodegen generate
 
       - name: Pick and boot iPhone Duo Simulator (iOS 27.1)
@@ -169,60 +189,71 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: Capture iPhone Duo Screenshots (Folded + Unfolded)
+      - name: Capture iPhone Duo Screenshots (Folded + Unfolded Landscape + Unfolded Portrait)
         run: |
           chmod +x .github/duo/pose.sh
           mkdir -p out-duo
           APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/ThreadDeck.app"
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
 
-          capture_display() {
-            local display="$1"; local out="$2"; shift 2
+          capture_lit() {
+            local out="$1"; shift
             xcrun simctl terminate "$SIM_UDID" uk.vladisdoing.threaddeck || true
             xcrun simctl launch "$SIM_UDID" uk.vladisdoing.threaddeck "$@"
             sleep 3
-            xcrun simctl io "$SIM_UDID" screenshot --display="$display" "out-duo/${out}.png"
+            baguette screenshot --udid "$SIM_UDID" --output "out-duo/${out}.png"
           }
 
           # 1. Folded / Cover display
-          capture_display primary "duo-folded-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
-          capture_display primary "duo-folded-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-folded-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-folded-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
 
-          # 2. Unfold inner display (try pose.sh; fall back to inspecting primary-1 directly)
-          .github/duo/pose.sh open "$SIM_UDID" || true
-          if xcrun simctl io "$SIM_UDID" screenshot --display=primary-1 "out-duo/_probe.png" 2>/dev/null; then
-            rm -f "out-duo/_probe.png"
-            capture_display primary-1 "duo-inner-pose1-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
-            capture_display primary-1 "duo-inner-pose1-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
-            capture_display primary-1 "duo-inner-pose1-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
-            capture_display primary-1 "duo-inner-pose1-settings" --fixture=1host --settings-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          # 2. Unfold flat (180° — inner display landscape)
+          .github/duo/pose.sh flat "$SIM_UDID"
+          capture_lit "duo-unfolded-landscape-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-pair" --fixture=1host --pair-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-landscape-settings" --fixture=1host --settings-sheet -AppleLanguages "(en)" -AppleLocale "en_US"
 
-            # 3. Rotate inner display to capture second orientation
-            .github/duo/pose.sh rotate "$SIM_UDID" || true
-            capture_display primary-1 "duo-inner-pose2-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
-            capture_display primary-1 "duo-inner-pose2-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
-          else
-            echo "::warning::primary-1 inner display was not active after pose.sh open"
-          fi
+          # 3. Rotate inner display to portrait
+          .github/duo/pose.sh portrait "$SIM_UDID"
+          capture_lit "duo-unfolded-portrait-1host" --fixture=1host -AppleLanguages "(en)" -AppleLocale "en_US"
+          capture_lit "duo-unfolded-portrait-2hosts" --fixture=2hosts -AppleLanguages "(en)" -AppleLocale "en_US"
 
           ls -lh out-duo/
 
       - name: Verify full-screen Duo rendering (no black letterbox)
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
+          swift - out-duo/*-1host.png <<'SWIFT'
+          import AppKit
+          import Foundation
 
-          for p in sorted(Path("out-duo").glob("*-1host.png")):
-              im = Image.open(p).convert("RGB")
-              w, h = im.size
-              px = im.getpixel((6, h // 2))
-              print(f"{p.name}: {w}x{h} left-mid pixel={px}")
-              # Canvas is #0B0C10 (11, 12, 16); pure (0, 0, 0) means letterbox returned.
-              assert px != (0, 0, 0), f"Letterbox detected on {p.name}: left-mid pixel is {px}"
-          PY
+          for path in CommandLine.arguments.dropFirst() {
+              guard let img = NSImage(contentsOfFile: path),
+                    let tiff = img.tiffRepresentation,
+                    let rep = NSBitmapImageRep(data: tiff) else {
+                  fputs("Failed to read \(path)\n", stderr)
+                  exit(1)
+              }
+              let w = rep.pixelsWide
+              let h = rep.pixelsHigh
+              guard let color = rep.colorAt(x: 8, y: h / 2)?.usingColorSpace(.sRGB) else {
+                  fputs("Failed to sample pixel in \(path)\n", stderr)
+                  exit(1)
+              }
+              let r = Int((color.redComponent * 255).rounded())
+              let g = Int((color.greenComponent * 255).rounded())
+              let b = Int((color.blueComponent * 255).rounded())
+              print("\(path): \(w)x\(h) left-mid rgb=(\(r),\(g),\(b))")
+              if r == 0 && g == 0 && b == 0 {
+                  fputs("Letterbox detected in \(path): left-mid pixel is (0,0,0)\n", stderr)
+                  exit(1)
+              }
+          }
+          SWIFT
 
       - name: Upload Duo Screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: threaddeck-screenshots-duo
