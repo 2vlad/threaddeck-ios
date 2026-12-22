@@ -87,6 +87,7 @@ struct TokenSnapshotPayload: Encodable {
     let pushToStartToken: String?
     let activities: [ActivityTokenPayload]
     let seq: Int
+    let layout: BoardLayoutStyle?
 }
 
 struct DemoPushResponse: Decodable {

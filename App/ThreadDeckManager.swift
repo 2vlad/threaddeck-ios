@@ -47,7 +47,10 @@ final class ThreadDeckManager: ObservableObject {
                 contentState = current
             }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            Task { await applyLayoutStyleToLiveActivities() }
+            Task {
+                await applyLayoutStyleToLiveActivities()
+                await pushTokenSnapshotToRelay()
+            }
         }
     }
 
@@ -267,13 +270,17 @@ final class ThreadDeckManager: ObservableObject {
             if !board.channels.isEmpty {
                 self.isLocalDemoRunning = false
                 self.threads = board.threads
-                self.contentState = board.contentState
-                if let state = board.contentState, !state.items.isEmpty {
+                var stamped = board.contentState
+                stamped?.layout = stamped?.layout ?? layoutStyle
+                self.contentState = stamped
+                if let state = stamped, !state.items.isEmpty {
                     await ensurePairedLiveActivity(state: state, showFeedback: false)
                 }
             } else if !self.isLocalDemoRunning {
                 self.threads = board.threads
-                self.contentState = board.contentState
+                var stamped = board.contentState
+                stamped?.layout = stamped?.layout ?? layoutStyle
+                self.contentState = stamped
             }
             if !silent {
                 showToast(.info, title: "Board synced", subtitle: board.channels.isEmpty ? "No machines paired yet" : "\(board.threads.count) active threads")
@@ -666,7 +673,8 @@ final class ThreadDeckManager: ObservableObject {
             env: apnsEnvironment,
             pushToStartToken: pushToStartToken,
             activities: activeEntries,
-            seq: tokenSeq
+            seq: tokenSeq,
+            layout: layoutStyle
         )
         do {
             try await client.uploadTokens(baseURL: relayBaseURL, deviceSecret: secret, payload: payload)

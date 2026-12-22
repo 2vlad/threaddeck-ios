@@ -37,6 +37,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ThreadDeckTeamID: $(DEVELOPMENT_TEAM)
+        ThreadDeckAccessGroup: $(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations:
           - en
@@ -90,6 +91,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ThreadDeckTeamID: $(DEVELOPMENT_TEAM)
+        ThreadDeckAccessGroup: $(AppIdentifierPrefix)uk.vladisdoing.threaddeck.shared
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations:
           - en

@@ -40,9 +40,16 @@ public enum LayoutPreferenceStore {
     private static let keychainAccount = "layoutStyle"
     private static let sharedGroupSuffix = "uk.vladisdoing.threaddeck.shared"
 
-    /// Resolves `<TEAM_ID>.uk.vladisdoing.threaddeck.shared` from `Info.plist` (`ThreadDeckTeamID`).
-    /// Returns `nil` in unsigned Simulator builds where `DEVELOPMENT_TEAM` is empty.
+    /// Resolves `<APP_ID_PREFIX>.uk.vladisdoing.threaddeck.shared` from `Info.plist`.
+    /// Prefers `ThreadDeckAccessGroup` (`$(AppIdentifierPrefix)...` matching entitlements exactly)
+    /// and falls back to `ThreadDeckTeamID` (`$(DEVELOPMENT_TEAM)`).
     private static var sharedAccessGroup: String? {
+        if let explicit = Bundle.main.object(forInfoDictionaryKey: "ThreadDeckAccessGroup") as? String {
+            let trimmed = explicit.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, !trimmed.contains("$"), trimmed.hasSuffix(sharedGroupSuffix) {
+                return trimmed
+            }
+        }
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "ThreadDeckTeamID") as? String else {
             return nil
         }

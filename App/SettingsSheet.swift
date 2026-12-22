@@ -35,18 +35,20 @@ struct SettingsSheet: View {
                         }
                     }
 
-                    Button {
-                        Task { await manager.triggerRemoteDemoPush() }
-                    } label: {
-                        HStack {
-                            Label("Test Remote Push (APNs)", systemImage: "paperplane")
-                            Spacer()
-                            if manager.pendingAction == .remotePush {
-                                ProgressView()
+                    if manager.channels.isEmpty {
+                        Button {
+                            Task { await manager.triggerRemoteDemoPush() }
+                        } label: {
+                            HStack {
+                                Label("Test Remote Push (APNs)", systemImage: "paperplane")
+                                Spacer()
+                                if manager.pendingAction == .remotePush {
+                                    ProgressView()
+                                }
                             }
                         }
+                        .disabled(manager.isBusy)
                     }
-                    .disabled(manager.isBusy)
                 }
 
                 Section {
