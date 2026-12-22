@@ -678,4 +678,207 @@ final class ThreadDeckManager: ObservableObject {
     private static func hexString(_ data: Data) -> String {
         data.map { String(format: "%02x", $0) }.joined()
     }
+
+    #if DEBUG
+    /// Deterministic offline fixture for automated iPhone + iPhone Duo Simulator screenshots.
+    /// Does not call `startIfNeeded()` or touch the live relay.
+    func loadFixture(hosts: Int) {
+        let now = Date().timeIntervalSince1970
+        let hostA = "workstation-alpha"
+        let hostB = "build-runner-west"
+        let twoHosts = hosts >= 2
+
+        self.areActivitiesEnabled = true
+        self.frequentPushesEnabled = true
+        self.isLocalDemoRunning = false
+        self.activeActivityId = "fixture-live-activity"
+        self.activePushToken = "abcdef1234567890"
+        self.pushToStartToken = "1234567890abcdef"
+        self.layoutStyle = .list
+
+        let sampleThreads: [RelayThreadDetail] = [
+            RelayThreadDetail(
+                id: "fix_1",
+                title: "корп подписки. квоты и распределение мест команды",
+                tone: .waiting,
+                code: .choice,
+                since: now - 3600,
+                url: "https://example.com/threads/fix_1",
+                detail: "ждёт выбора макета",
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_2",
+                title: "дайджесты. синтез озвучки и подбор голосов",
+                tone: .waiting,
+                code: .choice,
+                since: now - 5 * 3600,
+                url: "https://example.com/threads/fix_2",
+                detail: "ждёт выбора пути",
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_3",
+                title: "тестирование по. подход к регрессии и автопрогонам",
+                tone: .waiting,
+                code: .choice,
+                since: now - 17 * 3600,
+                url: "https://example.com/threads/fix_3",
+                detail: "ждёт выбора пользователя",
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_4",
+                title: "практикум. таблица расчёта нагрузки преподавателей",
+                tone: .working,
+                code: .working,
+                since: now - 120,
+                url: "https://example.com/threads/fix_4",
+                detail: nil,
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_5",
+                title: "биллинг. миграция подписок на новую схему тарифов",
+                tone: .working,
+                code: .working,
+                since: now - 780,
+                url: "https://example.com/threads/fix_5",
+                detail: nil,
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_6",
+                title: "мобильное приложение. адаптация под складной экран",
+                tone: .working,
+                code: .working,
+                since: now - 1440,
+                url: "https://example.com/threads/fix_6",
+                detail: nil,
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_7",
+                title: "аналитика. пересчёт когорт удержания за квартал",
+                tone: .working,
+                code: .working,
+                since: now - 2100,
+                url: "https://example.com/threads/fix_7",
+                detail: nil,
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_8",
+                title: "поиск. индексация документов и подсветка фрагментов",
+                tone: .working,
+                code: .working,
+                since: now - 3100,
+                url: "https://example.com/threads/fix_8",
+                detail: nil,
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_9",
+                title: "инфраструктура. оптимизация кэша сборок и артефактов",
+                tone: .working,
+                code: .working,
+                since: now - 4200,
+                url: "https://example.com/threads/fix_9",
+                detail: nil,
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_10",
+                title: "экспорт отчётов. потоковая генерация pdf без задержек",
+                tone: .working,
+                code: .working,
+                since: now - 5400,
+                url: "https://example.com/threads/fix_10",
+                detail: nil,
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_11",
+                title: "очередь уведомлений. дедупликация повторных событий",
+                tone: .working,
+                code: .working,
+                since: now - 7200,
+                url: "https://example.com/threads/fix_11",
+                detail: nil,
+                channelId: "chn_alpha",
+                hostLabel: hostA
+            ),
+            RelayThreadDetail(
+                id: "fix_12",
+                title: "профилирование памяти воркера при пиковой нагрузке",
+                tone: .working,
+                code: .working,
+                since: now - 9600,
+                url: "https://example.com/threads/fix_12",
+                detail: nil,
+                channelId: twoHosts ? "chn_west" : "chn_alpha",
+                hostLabel: twoHosts ? hostB : hostA
+            ),
+        ]
+
+        var pairedChannels: [PairedChannelSummary] = [
+            PairedChannelSummary(
+                channelId: "chn_alpha",
+                hostLabel: hostA,
+                masked: false,
+                boardUrl: "https://example.com",
+                lastHeartbeatAt: now,
+                offline: false,
+                threadCount: twoHosts ? 7 : 12
+            )
+        ]
+        if twoHosts {
+            pairedChannels.append(
+                PairedChannelSummary(
+                    channelId: "chn_west",
+                    hostLabel: hostB,
+                    masked: false,
+                    boardUrl: "https://example.com",
+                    lastHeartbeatAt: now - 15,
+                    offline: false,
+                    threadCount: 5
+                )
+            )
+        }
+
+        self.channels = pairedChannels
+        self.threads = sampleThreads
+        self.contentState = AgentBoardAttributes.ContentState(
+            v: 1,
+            counts: .init(alert: 0, waiting: 3, done: 0, working: 9),
+            topTone: .waiting,
+            topCode: .choice,
+            topCount: 3,
+            total: 12,
+            frozenAt: nil,
+            boardUrl: "https://example.com",
+            items: sampleThreads.prefix(4).map {
+                AgentBoardAttributes.BoardItem(
+                    id: $0.id,
+                    title: $0.title,
+                    tone: $0.tone,
+                    code: $0.code,
+                    since: $0.since,
+                    url: $0.url
+                )
+            },
+            layout: .list
+        )
+    }
+    #endif
 }

@@ -43,18 +43,21 @@ assert "ThreadDeck" in proj["targets"] and "ThreadDeckWidgetExtension" in proj["
 app_info = proj["targets"]["ThreadDeck"]["info"]["properties"]
 assert app_info["ITSAppUsesNonExemptEncryption"] is False
 assert app_info["NSSupportsLiveActivities"] is True
-assert app_info["UIRequiresFullScreen"] is True
+assert "UIRequiresFullScreen" not in app_info, "Remove UIRequiresFullScreen so ThreadDeck works in iPhone Duo full-screen / Split View"
 assert len(app_info["UISupportedInterfaceOrientations"]) == 4
 assert "NSCameraUsageDescription" in app_info
 assert app_info.get("ThreadDeckTeamID") == "$(DEVELOPMENT_TEAM)"
 widget_info = proj["targets"]["ThreadDeckWidgetExtension"]["info"]["properties"]
 assert widget_info.get("ThreadDeckTeamID") == "$(DEVELOPMENT_TEAM)"
 assert proj["targets"]["ThreadDeck"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck"
+assert proj["targets"]["ThreadDeck"]["settings"]["base"]["TARGETED_DEVICE_FAMILY"] == "1"
 assert proj["targets"]["ThreadDeckWidgetExtension"]["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"] == "uk.vladisdoing.threaddeck.widget"
 
 for wf_name in ("testflight.yml", "screenshots.yml"):
-    wf = yaml.safe_load(Path(f".github/workflows/{wf_name}").read_text())
+    raw_wf = Path(f".github/workflows/{wf_name}").read_text()
+    wf = yaml.safe_load(raw_wf)
     assert "jobs" in wf and len(wf["jobs"]) >= 1
+    assert "runs-on: xcode-27" in raw_wf and "Xcode_27.1.app" in raw_wf, f"{wf_name} must build with xcode-27 / Xcode_27.1.app (SDK >= 27.1 for iPhone Duo)"
 
 ent = plistlib.loads(Path("App/ThreadDeck.entitlements").read_bytes())
 assert ent.get("aps-environment") == "production"
@@ -77,7 +80,12 @@ reasons = [r for item in priv.get("NSPrivacyAccessedAPITypes", []) for r in item
 assert "CA92.1" in reasons, "PrivacyInfo.xcprivacy must declare CA92.1 for UserDefaults"
 
 loc = json.loads(Path("Resources/Localizable.xcstrings").read_text())
-for key in ("LIVE_START_TITLE", "LIVE_START_BODY", "LIVE_ALERT_TITLE", "LIVE_ALERT_BODY", "LIVE_WAITING_BODY", "status.offline", "status.offline_short", "board.empty", "layout.tiles", "layout.list", "layout.style"):
+for key in (
+    "LIVE_START_TITLE", "LIVE_START_BODY", "LIVE_ALERT_TITLE", "LIVE_ALERT_BODY", "LIVE_WAITING_BODY",
+    "status.offline", "status.offline_short", "board.empty",
+    "layout.tiles", "layout.list", "layout.style",
+    "filter.all", "filter.alert", "filter.waiting", "filter.working", "filter.done",
+):
     assert key in loc["strings"], f"Missing localization key: {key}"
     locs = loc["strings"][key]["localizations"]
     assert "en" in locs and "ru" in locs, f"Key {key} must have both en and ru localizations"
@@ -194,6 +202,13 @@ dashboard = Path("App/DashboardView.swift").read_text()
 assert ".buttonStyle(.borderedProminent)" not in dashboard, \
     "Avoid .borderedProminent with Label inside List (iOS 26 icon/text layout bug)"
 assert "FloatingToastView" in dashboard, "FloatingToastView required for visible button feedback"
+
+panels = Path("App/DeckPanels.swift").read_text()
+row_match = re.search(r"struct ThreadRowView: View \{.*?\n\}\n", panels, re.S)
+assert row_match, "ThreadRowView not found in App/DeckPanels.swift"
+row_src = row_match.group(0)
+assert "timerWidth" in row_src, "ThreadRowView must use bounded timerWidth for .offset timer"
+assert ".fixedSize(" not in row_src, "ThreadRowView must not use .fixedSize() around .offset timer"
 
 pair_sheet = Path("App/PairSheetView.swift").read_text()
 assert "UIPasteboard.general.string" in pair_sheet, "PairSheetView must support clipboard Paste & Connect without QR camera"

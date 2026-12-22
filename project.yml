@@ -46,7 +46,6 @@ targets:
         NSSupportsLiveActivitiesFrequentUpdates: true
         NSCameraUsageDescription: ThreadDeck uses the camera to scan pairing QR codes from your terminal.
         UILaunchScreen: {}
-        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

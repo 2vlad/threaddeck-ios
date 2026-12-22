@@ -18,7 +18,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     env:
       SCHEME: ThreadDeck
@@ -28,12 +28,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode 26+
+      - name: Select Xcode 27.1 (SDK >= 27.1 for full-screen iPhone Duo)
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_2*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP"
-          fi
+          sudo xcode-select -s /Applications/Xcode_27.1.app
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos || true
 
@@ -154,6 +151,11 @@ jobs:
             -archivePath "$RUNNER_TEMP/ThreadDeck.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CURRENT_PROJECT_VERSION="$BUILD_NUM"
+
+          APP="$RUNNER_TEMP/ThreadDeck.xcarchive/Products/Applications/ThreadDeck.app"
+          SDK=$(plutil -extract DTSDKName raw "$APP/Info.plist")
+          echo "Archived with DTSDKName=$SDK"
+          python3 -c "import sys; v=sys.argv[1].removeprefix('iphoneos'); sys.exit(tuple(map(int, v.split('.'))) < (27, 1))" "$SDK"
 
       - name: Export signed IPA
         if: ${{ env.MODE != 'compile' }}
