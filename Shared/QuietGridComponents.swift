@@ -185,7 +185,7 @@ public struct ThreadDeckListRowView: View {
 
     public var body: some View {
         Link(destination: item.destinationURL) {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Image(systemName: offline ? "pause.circle.fill" : item.code.sfSymbol)
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(accentColor)
@@ -196,12 +196,11 @@ public struct ThreadDeckListRowView: View {
                     .foregroundStyle(Color.white.opacity(offline ? 0.72 : 0.96))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .layoutPriority(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer(minLength: 6)
-
+                // Never apply .fixedSize() to a container holding Text(.currentDate, format: .offset):
+                // in iOS 26 Live Activities remote .offset text reports unbounded ideal width and overflows the row.
                 trailingIndicator
-                    .fixedSize()
             }
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -242,31 +241,36 @@ public struct ThreadDeckListRowView: View {
             Text(NSLocalizedString("status.offline_short", comment: ""))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(accentColor)
+                .fixedSize()
         } else {
             switch item.tone {
             case .alert:
                 statusBadge(text: item.code.localizedWord, tint: accentColor, fillOpacity: 0.22)
+                    .fixedSize()
             case .done:
                 statusBadge(text: item.code.localizedWord, tint: accentColor, fillOpacity: 0.20)
+                    .fixedSize()
             case .waiting:
-                HStack(spacing: 4) {
-                    Text(item.code.localizedWord)
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Text("·")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .opacity(0.75)
-                    listOffsetTimer
-                        .font(.system(size: 12, weight: .medium))
-                        .monospacedDigit()
+                HStack(spacing: 5) {
+                    statusBadge(text: item.code.localizedWord, tint: accentColor, fillOpacity: 0.16)
+                        .fixedSize()
+                    boundedListOffsetTimer(fontSize: 12)
                 }
-                .foregroundStyle(accentColor)
             case .working, .unknown:
-                listOffsetTimer
-                    .font(.system(size: 12.5, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(accentColor)
+                boundedListOffsetTimer(fontSize: 12.5)
             }
         }
+    }
+
+    private func boundedListOffsetTimer(fontSize: CGFloat) -> some View {
+        listOffsetTimer
+            .font(.system(size: fontSize, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(accentColor)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 52, alignment: .trailing)
     }
 
     private func statusBadge(text: String, tint: Color, fillOpacity: Double) -> some View {
