@@ -271,7 +271,9 @@ final class ThreadDeckManager: ObservableObject {
                 self.isLocalDemoRunning = false
                 self.threads = board.threads
                 var stamped = board.contentState
-                stamped?.layout = stamped?.layout ?? layoutStyle
+                if stamped?.layout == nil {
+                    stamped?.layout = layoutStyle
+                }
                 self.contentState = stamped
                 if let state = stamped, !state.items.isEmpty {
                     await ensurePairedLiveActivity(state: state, showFeedback: false)
@@ -279,7 +281,9 @@ final class ThreadDeckManager: ObservableObject {
             } else if !self.isLocalDemoRunning {
                 self.threads = board.threads
                 var stamped = board.contentState
-                stamped?.layout = stamped?.layout ?? layoutStyle
+                if stamped?.layout == nil {
+                    stamped?.layout = layoutStyle
+                }
                 self.contentState = stamped
             }
             if !silent {
