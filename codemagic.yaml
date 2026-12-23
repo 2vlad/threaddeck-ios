@@ -1,0 +1,128 @@
+# Codemagic CI/CD for ThreadDeck (500 free Apple Silicon M2 min/month, zero local Xcode required).
+# Setup in Codemagic UI (once):
+#   1. Connect GitHub repo `2vlad/threaddeck-ios`
+#   2. Teams / Personal Account -> Integrations -> Developer Portal -> Add key named `asc_vlad`
+#      (uses the same App Store Connect API key from ~/.config/bb-asc.env)
+#   3. Run `ios-testflight` manually, via REST API (`scripts/codemagic.mjs`), or by pushing tag `v*`
+
+workflows:
+  ios-testflight:
+    name: ThreadDeck iOS -> TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: asc_vlad
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: uk.vladisdoing.threaddeck
+      vars:
+        XCODE_PROJECT: "ThreadDeck.xcodeproj"
+        XCODE_SCHEME: "ThreadDeck"
+        MAIN_BUNDLE_ID: "uk.vladisdoing.threaddeck"
+        WIDGET_BUNDLE_ID: "uk.vladisdoing.threaddeck.widget"
+        APP_STORE_APPLE_ID: 6849858433
+      xcode: latest
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+    scripts:
+      - name: Check Xcode & iOS SDK version
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Compute next build number and generate project via XcodeGen
+        script: |
+          set -euo pipefail
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 19)
+          if ! [[ "$LATEST_BUILD" =~ ^[0-9]+$ ]]; then
+            LATEST_BUILD=19
+          fi
+          NEXT_BUILD=$((LATEST_BUILD + 1))
+          echo "Next build number: $NEXT_BUILD (latest in App Store Connect: $LATEST_BUILD)"
+
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+          python3 - "$NEXT_BUILD" <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          p = Path("project.yml")
+          text = p.read_text()
+          updated, n = re.subn(
+              r'^(\s*CURRENT_PROJECT_VERSION:\s*)"[^"]*"',
+              rf'\g<1>"{sys.argv[1]}"',
+              text,
+              count=1,
+              flags=re.M,
+          )
+          assert n == 1, "Failed to update CURRENT_PROJECT_VERSION in project.yml"
+          p.write_text(updated)
+          PY
+
+          xcodegen generate --spec project.yml
+
+      - name: Fetch Widget Extension profile and apply code signing
+        script: |
+          set -euo pipefail
+          app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create || true
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Build signed IPA
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  ios-verify-compile:
+    name: ThreadDeck Compile Check (Simulator, unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      vars:
+        XCODE_PROJECT: "ThreadDeck.xcodeproj"
+        XCODE_SCHEME: "ThreadDeck"
+      xcode: latest
+    scripts:
+      - name: Generate project with XcodeGen
+        script: |
+          set -euo pipefail
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate --spec project.yml
+
+      - name: Build unsigned for iOS Simulator
+        script: |
+          set -euo pipefail
+          xcodebuild build \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO

@@ -110,6 +110,15 @@ assert os.access(post_clone, os.X_OK), "ci_scripts/ci_post_clone.sh must be exec
 assert "xcodegen generate" in post_clone.read_text(), "ci_post_clone.sh must run xcodegen generate"
 assert Path("ThreadDeck.xcodeproj/project.pbxproj").exists(), "Commit ThreadDeck.xcodeproj for Xcode Cloud discovery"
 assert Path("ThreadDeck.xcodeproj/xcshareddata/xcschemes/ThreadDeck.xcscheme").exists(), "Commit shared ThreadDeck.xcscheme for Xcode Cloud"
+
+# Codemagic CI validation (500 free M2 macOS min/month, zero local Xcode)
+cm = yaml.safe_load(Path("codemagic.yaml").read_text())
+assert "ios-testflight" in cm.get("workflows", {}), "codemagic.yaml must define ios-testflight workflow"
+cm_tf = cm["workflows"]["ios-testflight"]
+assert cm_tf.get("instance_type") == "mac_mini_m2"
+assert cm_tf.get("integrations", {}).get("app_store_connect") == "asc_vlad"
+assert cm_tf.get("environment", {}).get("ios_signing", {}).get("bundle_identifier") == "uk.vladisdoing.threaddeck"
+assert cm_tf.get("environment", {}).get("vars", {}).get("WIDGET_BUNDLE_ID") == "uk.vladisdoing.threaddeck.widget"
 PY
 }
 
