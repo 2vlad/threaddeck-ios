@@ -147,7 +147,7 @@ jobs:
 
       - name: Install tools (xcodegen + baguette)
         run: |
-          brew install xcodegen baguette
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen baguette
           xcodegen generate
 
       - name: Pick and boot iPhone Duo Simulator (iOS 27.1)
