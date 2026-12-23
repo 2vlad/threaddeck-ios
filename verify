@@ -94,6 +94,22 @@ icon_path = Path("Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
 im = Image.open(icon_path)
 assert im.size == (1024, 1024), f"Expected 1024x1024 icon, got {im.size}"
 assert im.mode == "RGB", f"App Store icon must be opaque RGB, got {im.mode}"
+
+# Xcode Cloud readiness: automatic signing + committed xcodeproj/shared scheme + executable ci_post_clone.sh
+import os
+assert proj["settings"]["base"].get("CODE_SIGN_STYLE") == "Automatic", "Xcode Cloud requires CODE_SIGN_STYLE: Automatic"
+team = str(proj["settings"]["base"].get("DEVELOPMENT_TEAM", ""))
+assert team and "$" not in team, f"Xcode Cloud requires concrete DEVELOPMENT_TEAM, got {team!r}"
+for tgt in ("ThreadDeck", "ThreadDeckWidgetExtension"):
+    rel_cfg = proj["targets"][tgt].get("settings", {}).get("configs", {}).get("Release", {})
+    assert rel_cfg.get("CODE_SIGN_STYLE") != "Manual", f"{tgt} must not hardcode Manual signing for Xcode Cloud"
+
+post_clone = Path("ci_scripts/ci_post_clone.sh")
+assert post_clone.exists(), "Missing ci_scripts/ci_post_clone.sh for Xcode Cloud"
+assert os.access(post_clone, os.X_OK), "ci_scripts/ci_post_clone.sh must be executable (+x)"
+assert "xcodegen generate" in post_clone.read_text(), "ci_post_clone.sh must run xcodegen generate"
+assert Path("ThreadDeck.xcodeproj/project.pbxproj").exists(), "Commit ThreadDeck.xcodeproj for Xcode Cloud discovery"
+assert Path("ThreadDeck.xcodeproj/xcshareddata/xcschemes/ThreadDeck.xcscheme").exists(), "Commit shared ThreadDeck.xcscheme for Xcode Cloud"
 PY
 }
 

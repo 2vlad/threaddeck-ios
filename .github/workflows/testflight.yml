@@ -12,9 +12,6 @@ on:
           - compile
         required: true
         default: testflight
-  push:
-    tags:
-      - "v*"
 
 jobs:
   build:
@@ -37,7 +34,32 @@ jobs:
       - name: Install XcodeGen and generate project
         run: |
           brew install xcodegen
-          xcodegen generate
+          if [ "${MODE}" != "compile" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          import yaml
+          spec = yaml.safe_load(Path("project.yml").read_text())
+          spec["targets"]["ThreadDeck"]["settings"]["configs"] = {
+              "Release": {
+                  "CODE_SIGN_STYLE": "Manual",
+                  "CODE_SIGN_IDENTITY": "Apple Distribution",
+                  "PROVISIONING_PROFILE_SPECIFIER": "ThreadDeck AppStore",
+              }
+          }
+          spec["targets"]["ThreadDeckWidgetExtension"]["settings"]["configs"] = {
+              "Release": {
+                  "CODE_SIGN_STYLE": "Manual",
+                  "CODE_SIGN_IDENTITY": "Apple Distribution",
+                  "PROVISIONING_PROFILE_SPECIFIER": "ThreadDeck Widget AppStore",
+              }
+          }
+          Path("project.gha.yml").write_text(yaml.safe_dump(spec, sort_keys=False))
+          PY
+            xcodegen generate --spec project.gha.yml
+            rm -f project.gha.yml
+          else
+            xcodegen generate
+          fi
           ls -la "$PROJECT"
 
       - name: Compile check (iOS Simulator, unsigned)

@@ -1,0 +1,539 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06B642A7E288A6B12FCD6585 /* QRScannerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B371917CEDF02D2094D303D0 /* QRScannerSheet.swift */; };
+		092ED5E3DD7E12EDF1D32202 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B9FE529806A958CF83C4831B /* PrivacyInfo.xcprivacy */; };
+		17AC4CB8D7AED27F5DDEEAC3 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 04BED5ED200F09B7D9B37574 /* Localizable.xcstrings */; };
+		27303C549FB436F5E8B7989E /* DeckPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2C58ED45950D1916FA46B1 /* DeckPanels.swift */; };
+		4905DBE25FBE7155B6B609B6 /* DeckLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028ABF1BADC806715CD8CAA3 /* DeckLayout.swift */; };
+		51989A556D174ABC13522A90 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382274F6767A571BBA4AC8C8 /* KeychainStore.swift */; };
+		5DEF262C35A86AD127DCD1F6 /* QuietGridComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A95E10EA3856547E569875F /* QuietGridComponents.swift */; };
+		903A6650BF6180E2A924B6D9 /* ScreenshotLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B697503B4615B01281DACD8C /* ScreenshotLabView.swift */; };
+		91C6F49C63376ABA339AC1D7 /* QuietGridComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A95E10EA3856547E569875F /* QuietGridComponents.swift */; };
+		A02857E5AD78B975D7349DE4 /* RelayClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF1EFC23AFAA8E951B6BC292 /* RelayClient.swift */; };
+		A41D4B821C7CF5AF14097E52 /* AgentBoardAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2415AA7D37FD0CCD23DA23E2 /* AgentBoardAttributes.swift */; };
+		A55ABADC6808D18AB73DA660 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B9FE529806A958CF83C4831B /* PrivacyInfo.xcprivacy */; };
+		A8D9A3F82D0BA9ED591F299B /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 356A2B9F57D2A06DFFEA841F /* SettingsSheet.swift */; };
+		ABDE6BF7EDC7E75D40DA1BFC /* ThreadDeckWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2706ABE4722BFB158453C0E4 /* ThreadDeckWidgetBundle.swift */; };
+		AFBE506871CC44BADB889109 /* ThreadDeckWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6889227820E2B8EEAA077083 /* ThreadDeckWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BE968218A23849258AB52D93 /* ThreadDeckManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8701865C6BE1C81E67649605 /* ThreadDeckManager.swift */; };
+		C0AEEFEC78D28C6FF22DE1FB /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 04BED5ED200F09B7D9B37574 /* Localizable.xcstrings */; };
+		C39783F7246EE35AB4551C2C /* ThreadDeckWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A73931084B8D9F48A5B00310 /* ThreadDeckWidget.swift */; };
+		C3DEBB290EDB75445EA52345 /* LayoutPreferenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272DD078ECAA138FAFC3735E /* LayoutPreferenceStore.swift */; };
+		CD201C1B314D776E08591E08 /* AgentBoardAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2415AA7D37FD0CCD23DA23E2 /* AgentBoardAttributes.swift */; };
+		CDD544EC4CB2AF15B50C6933 /* LayoutPreferenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272DD078ECAA138FAFC3735E /* LayoutPreferenceStore.swift */; };
+		CF8BDFC6F11D08CEA31C83D2 /* ThreadDeckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5B6E90D7EE36EE8AED1B83B /* ThreadDeckApp.swift */; };
+		D5FAA8752E23FBF5BEA05C75 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E4A1B89DC2D647C41CC87C2 /* DashboardView.swift */; };
+		DCC2FE18834E70222AEB00D5 /* PairSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5127FDBDA83A5F5E4927781A /* PairSheetView.swift */; };
+		FB239B472528DF7866297944 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 461BF31F90E7E5141391C357 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C77A8CA7ED09BDFF4DD5D35E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 53647BE8A7BC87F565CACDDA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 29C53C43912CC7427A424F96;
+			remoteInfo = ThreadDeckWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		529905CDCAB2BBA8ED6FD144 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AFBE506871CC44BADB889109 /* ThreadDeckWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		028ABF1BADC806715CD8CAA3 /* DeckLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckLayout.swift; sourceTree = "<group>"; };
+		04BED5ED200F09B7D9B37574 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		0A2C58ED45950D1916FA46B1 /* DeckPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckPanels.swift; sourceTree = "<group>"; };
+		2415AA7D37FD0CCD23DA23E2 /* AgentBoardAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentBoardAttributes.swift; sourceTree = "<group>"; };
+		2706ABE4722BFB158453C0E4 /* ThreadDeckWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDeckWidgetBundle.swift; sourceTree = "<group>"; };
+		272DD078ECAA138FAFC3735E /* LayoutPreferenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutPreferenceStore.swift; sourceTree = "<group>"; };
+		2A95E10EA3856547E569875F /* QuietGridComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietGridComponents.swift; sourceTree = "<group>"; };
+		356A2B9F57D2A06DFFEA841F /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
+		382274F6767A571BBA4AC8C8 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		461BF31F90E7E5141391C357 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4D115CCDED2101638A14999D /* ThreadDeck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThreadDeck.entitlements; sourceTree = "<group>"; };
+		4F9378D2D86305B054F59786 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5127FDBDA83A5F5E4927781A /* PairSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairSheetView.swift; sourceTree = "<group>"; };
+		5E4A1B89DC2D647C41CC87C2 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		6889227820E2B8EEAA077083 /* ThreadDeckWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ThreadDeckWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A4A0FAF665BA051D7FFB6A4 /* ThreadDeckWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThreadDeckWidget.entitlements; sourceTree = "<group>"; };
+		7B2C85F395E7D93ADD4F4C05 /* ThreadDeck.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ThreadDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8701865C6BE1C81E67649605 /* ThreadDeckManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDeckManager.swift; sourceTree = "<group>"; };
+		A73931084B8D9F48A5B00310 /* ThreadDeckWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDeckWidget.swift; sourceTree = "<group>"; };
+		B371917CEDF02D2094D303D0 /* QRScannerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerSheet.swift; sourceTree = "<group>"; };
+		B697503B4615B01281DACD8C /* ScreenshotLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotLabView.swift; sourceTree = "<group>"; };
+		B9FE529806A958CF83C4831B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BF1EFC23AFAA8E951B6BC292 /* RelayClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayClient.swift; sourceTree = "<group>"; };
+		D5B6E90D7EE36EE8AED1B83B /* ThreadDeckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDeckApp.swift; sourceTree = "<group>"; };
+		D76D3D4EF749FCDD18053DFF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1238486E295AA5665531670F /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				D76D3D4EF749FCDD18053DFF /* Info.plist */,
+				7A4A0FAF665BA051D7FFB6A4 /* ThreadDeckWidget.entitlements */,
+				A73931084B8D9F48A5B00310 /* ThreadDeckWidget.swift */,
+				2706ABE4722BFB158453C0E4 /* ThreadDeckWidgetBundle.swift */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		15E4C40DD1C61F051CC93D25 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				461BF31F90E7E5141391C357 /* Assets.xcassets */,
+				04BED5ED200F09B7D9B37574 /* Localizable.xcstrings */,
+				B9FE529806A958CF83C4831B /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		162941560EFBC85321DCFF74 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5E4A1B89DC2D647C41CC87C2 /* DashboardView.swift */,
+				028ABF1BADC806715CD8CAA3 /* DeckLayout.swift */,
+				0A2C58ED45950D1916FA46B1 /* DeckPanels.swift */,
+				4F9378D2D86305B054F59786 /* Info.plist */,
+				382274F6767A571BBA4AC8C8 /* KeychainStore.swift */,
+				5127FDBDA83A5F5E4927781A /* PairSheetView.swift */,
+				B371917CEDF02D2094D303D0 /* QRScannerSheet.swift */,
+				BF1EFC23AFAA8E951B6BC292 /* RelayClient.swift */,
+				B697503B4615B01281DACD8C /* ScreenshotLabView.swift */,
+				356A2B9F57D2A06DFFEA841F /* SettingsSheet.swift */,
+				4D115CCDED2101638A14999D /* ThreadDeck.entitlements */,
+				D5B6E90D7EE36EE8AED1B83B /* ThreadDeckApp.swift */,
+				8701865C6BE1C81E67649605 /* ThreadDeckManager.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		1C2AE83F24D5E56C06ACE792 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				2415AA7D37FD0CCD23DA23E2 /* AgentBoardAttributes.swift */,
+				272DD078ECAA138FAFC3735E /* LayoutPreferenceStore.swift */,
+				2A95E10EA3856547E569875F /* QuietGridComponents.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		42764CEFAE3E99B8465501C4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7B2C85F395E7D93ADD4F4C05 /* ThreadDeck.app */,
+				6889227820E2B8EEAA077083 /* ThreadDeckWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7E400DD78107D4B221695DB1 = {
+			isa = PBXGroup;
+			children = (
+				162941560EFBC85321DCFF74 /* App */,
+				15E4C40DD1C61F051CC93D25 /* Resources */,
+				1C2AE83F24D5E56C06ACE792 /* Shared */,
+				1238486E295AA5665531670F /* Widget */,
+				42764CEFAE3E99B8465501C4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		29C53C43912CC7427A424F96 /* ThreadDeckWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 31F42A42A3EFD1FB5521D968 /* Build configuration list for PBXNativeTarget "ThreadDeckWidgetExtension" */;
+			buildPhases = (
+				74C76BDA96DE84B35FE57FE4 /* Sources */,
+				AFA4FE5A841488AAE61F5445 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ThreadDeckWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = ThreadDeckWidgetExtension;
+			productReference = 6889227820E2B8EEAA077083 /* ThreadDeckWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E9AB2C45BBC7CDDD7118EFAD /* ThreadDeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 305084B2FCC7DF0E88EF0D09 /* Build configuration list for PBXNativeTarget "ThreadDeck" */;
+			buildPhases = (
+				0D86407D9002D342DBAFB84D /* Sources */,
+				3B78230B1180170411026CFD /* Resources */,
+				529905CDCAB2BBA8ED6FD144 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				94C2826713677CBB7E5A70B6 /* PBXTargetDependency */,
+			);
+			name = ThreadDeck;
+			packageProductDependencies = (
+			);
+			productName = ThreadDeck;
+			productReference = 7B2C85F395E7D93ADD4F4C05 /* ThreadDeck.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		53647BE8A7BC87F565CACDDA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					29C53C43912CC7427A424F96 = {
+						DevelopmentTeam = XPVLSGUDQ9;
+						ProvisioningStyle = Automatic;
+					};
+					E9AB2C45BBC7CDDD7118EFAD = {
+						DevelopmentTeam = XPVLSGUDQ9;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = EC74F4B3D0BA349B760B1772 /* Build configuration list for PBXProject "ThreadDeck" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				ru,
+			);
+			mainGroup = 7E400DD78107D4B221695DB1;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 42764CEFAE3E99B8465501C4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E9AB2C45BBC7CDDD7118EFAD /* ThreadDeck */,
+				29C53C43912CC7427A424F96 /* ThreadDeckWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3B78230B1180170411026CFD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB239B472528DF7866297944 /* Assets.xcassets in Resources */,
+				17AC4CB8D7AED27F5DDEEAC3 /* Localizable.xcstrings in Resources */,
+				092ED5E3DD7E12EDF1D32202 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFA4FE5A841488AAE61F5445 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0AEEFEC78D28C6FF22DE1FB /* Localizable.xcstrings in Resources */,
+				A55ABADC6808D18AB73DA660 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0D86407D9002D342DBAFB84D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A41D4B821C7CF5AF14097E52 /* AgentBoardAttributes.swift in Sources */,
+				D5FAA8752E23FBF5BEA05C75 /* DashboardView.swift in Sources */,
+				4905DBE25FBE7155B6B609B6 /* DeckLayout.swift in Sources */,
+				27303C549FB436F5E8B7989E /* DeckPanels.swift in Sources */,
+				51989A556D174ABC13522A90 /* KeychainStore.swift in Sources */,
+				C3DEBB290EDB75445EA52345 /* LayoutPreferenceStore.swift in Sources */,
+				DCC2FE18834E70222AEB00D5 /* PairSheetView.swift in Sources */,
+				06B642A7E288A6B12FCD6585 /* QRScannerSheet.swift in Sources */,
+				91C6F49C63376ABA339AC1D7 /* QuietGridComponents.swift in Sources */,
+				A02857E5AD78B975D7349DE4 /* RelayClient.swift in Sources */,
+				903A6650BF6180E2A924B6D9 /* ScreenshotLabView.swift in Sources */,
+				A8D9A3F82D0BA9ED591F299B /* SettingsSheet.swift in Sources */,
+				CF8BDFC6F11D08CEA31C83D2 /* ThreadDeckApp.swift in Sources */,
+				BE968218A23849258AB52D93 /* ThreadDeckManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74C76BDA96DE84B35FE57FE4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CD201C1B314D776E08591E08 /* AgentBoardAttributes.swift in Sources */,
+				CDD544EC4CB2AF15B50C6933 /* LayoutPreferenceStore.swift in Sources */,
+				5DEF262C35A86AD127DCD1F6 /* QuietGridComponents.swift in Sources */,
+				C39783F7246EE35AB4551C2C /* ThreadDeckWidget.swift in Sources */,
+				ABDE6BF7EDC7E75D40DA1BFC /* ThreadDeckWidgetBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		94C2826713677CBB7E5A70B6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 29C53C43912CC7427A424F96 /* ThreadDeckWidgetExtension */;
+			targetProxy = C77A8CA7ED09BDFF4DD5D35E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		40439A2C392BF29640A1D454 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = XPVLSGUDQ9;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7B9F01A96BE6A52651699789 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/ThreadDeckWidget.entitlements;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.vladisdoing.threaddeck.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		81203405BE55841F68BB1587 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/ThreadDeckWidget.entitlements;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.vladisdoing.threaddeck.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		91F4C05A37BA575E6FFAB603 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/ThreadDeck.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.vladisdoing.threaddeck;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA675E0DA85CE04B150AF95C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = XPVLSGUDQ9;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C4F43A9937063459857CAF84 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/ThreadDeck.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.vladisdoing.threaddeck;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		305084B2FCC7DF0E88EF0D09 /* Build configuration list for PBXNativeTarget "ThreadDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91F4C05A37BA575E6FFAB603 /* Debug */,
+				C4F43A9937063459857CAF84 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		31F42A42A3EFD1FB5521D968 /* Build configuration list for PBXNativeTarget "ThreadDeckWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				81203405BE55841F68BB1587 /* Debug */,
+				7B9F01A96BE6A52651699789 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EC74F4B3D0BA349B760B1772 /* Build configuration list for PBXProject "ThreadDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA675E0DA85CE04B150AF95C /* Debug */,
+				40439A2C392BF29640A1D454 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 53647BE8A7BC87F565CACDDA /* Project object */;
+}
